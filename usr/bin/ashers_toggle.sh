@@ -98,39 +98,39 @@ NOKILL=0 # This option is if you do not want to Kill the program and Just start 
 
 # START OF FUNCTIONS
 launch_conky(){
-if [ $DEBUG -eq 1 ]; then echo "function launch_conky"; fi
+if [ $DEBUG -eq "1" ]; then echo "function launch_conky"; fi
 CONKY_TEMP=$(mktemp --tmpdir=${XDG_RUNTIME_DIR:-/tmp} conky-startup.sh.XXXXXXXXXXXX)
 sed -e 's/^[[:space:]]*sleep.*/sleep 1s/' "$HOME"/.conky/conky-startup.sh > $CONKY_TEMP
 sh $CONKY_TEMP
 rm $CONKY_TEMP
 }
 autostart_off(){
-if [ $DEBUG -eq 1 ]; then echo "function autostart_off"; fi
+if [ $DEBUG -eq "1" ]; then echo "function autostart_off"; fi
 if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
     sed -i -r s/Hidden=.*/Hidden=true/ "$HOME"/.config/autostart/conky.desktop
 fi
 }
 autostart_on(){
-if [ $DEBUG -eq 1 ]; then echo "function autostart_on"; fi
+if [ $DEBUG -eq "1" ]; then echo "function autostart_on"; fi
 if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
     sed -i -r s/Hidden=.*/Hidden=false/ "$HOME"/.config/autostart/conky.desktop
 fi
 }
 Debugging(){
-    if [ $DEBUG -eq 1 ]; then echo "function Debugging"; fi
+    if [ $DEBUG -eq "1" ]; then echo "function Debugging"; fi
     DEBUG=1
 }
 main(){
-    if [ $DEBUG -eq 1 ]; then echo "function main"; fi
+    if [ $DEBUG -eq "1" ]; then echo "function main"; fi
     RESULTS=$(ps -aux | grep $PROGRAM | grep -c -v grep) # this is a Variable that I have know for a long time.
     RESULTS2=$(pgrep -c -u "$USER" -x $PROGRAM) # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     #DEFAULT=0 # The DEFAULT program is NOT being used.
-    if [ $DEFAULT -eq 0 ]; then # the default program is NOT being used and $RESULTS needs to be adjusted for some reason the results always come out 2 and if the program is running the results are 3.
-        if [ $DEBUG -eq 1 ]; then echo "RESULTS will now be modified: " $RESULTS; fi
+    if [ $DEFAULT -eq "0" ]; then # the default program is NOT being used and $RESULTS needs to be adjusted for some reason the results always come out 2 and if the program is running the results are 3.
+        if [ $DEBUG -eq "1" ]; then echo "RESULTS will now be modified: " $RESULTS; fi
         let "RESULTS -= 2"; # Subtracting 2 if the default PROGRAM is NOT running.
-        if [ $DEBUG -eq 1 ]; then echo "RESULTS Adjusted: " $RESULTS; fi
+        if [ $DEBUG -eq "1" ]; then echo "RESULTS Adjusted: " $RESULTS; fi
     fi
-    if [ $DEBUG -eq 1 ]; then
+    if [ $DEBUG -eq "1" ]; then
         echo "The program to toggle is: " $PROGRAM
         echo "RESULTS: " $RESULTS
         echo "RESULTS2: " $RESULTS2
@@ -138,9 +138,9 @@ main(){
     fi
     
     let "RESULTS += $RESULTS2"; # Adds the two results.
-    if [ $RESULTS -eq 0 ]; then # if both results both returned 0 then run the program.
-        if [ $DEBUG -eq 1 ]; then echo "Starting the Program: " $PROGRAM; fi
-        if [ $DEFAULT -eq 1 ]; then # DEFAULT program needs more adjusting
+    if [ $RESULTS -eq "0" ]; then # if both results both returned 0 then run the program.
+        if [ $DEBUG -eq "1" ]; then echo "Starting the Program: " $PROGRAM; fi
+        if [ $DEFAULT -eq "1" ]; then # DEFAULT program needs more adjusting
             if [ grep -q "conky -c" "$HOME"/.conky/conky-startup.sh 2>/dev/null ]; then
                 launch_conky
                 autostart_on
@@ -152,25 +152,25 @@ main(){
                 fi
             fi
 #        elif [ $PROGRAM == "synergy" ]; then # this where you can write exceptions in just add another elif with a new statement.
-#            if [ $DEBUG -eq 1 ]; then echo "sysnergy is an exception program where special start up can go instead.\r\nPlease that this is just an example."; fi
+#            if [ $DEBUG -eq "1" ]; then echo "sysnergy is an exception program where special start up can go instead.\r\nPlease that this is just an example."; fi
 #            $PROGRAM & >/dev/null
         else
-            if [ $DEBUG -eq 1 ]; then echo "This is where most programs will be started from "; fi
+            if [ $DEBUG -eq "1" ]; then echo "This is where most programs will be started from "; fi
             $PROGRAM & >/dev/null
         fi
         exit 0; # this will now give a proper exit code.
     else # else if both results were greater then 1 the stop the program.
-        if [ $DEBUG -eq 1 ]; then echo "Stopping the Program: " $PROGRAM; fi 
+        if [ $DEBUG -eq "1" ]; then echo "Stopping the Program: " $PROGRAM; fi 
         if [ $NOKILL == 0 ]; then
             killall -u "$USER" $PROGRAM --quiet
         fi
         if [ $PROGRAM == "synergy" ]; then
-            if [ $DEBUG -eq 1 ]; then echo "extra killall for synergy: killall: " $PROGRAMB; fi
+            if [ $DEBUG -eq "1" ]; then echo "extra killall for synergy: killall: " $PROGRAMB; fi
             PROGRAMB=synergys
             killall -u "$USER" $PROGRAMB --quiet 
         fi
-        if [ $DEFAULT -eq 1 ]; then # Default program needs more adjusting
-            if [ $DEBUG -eq 1 ]; then echo "autostart for conky is starting"; fi
+        if [ $DEFAULT -eq "1" ]; then # Default program needs more adjusting
+            if [ $DEBUG -eq "1" ]; then echo "autostart for conky is starting"; fi
             autostart_off
         fi      
         exit 1; # this will now give a proper exit code
@@ -178,7 +178,7 @@ main(){
 }
 Examples(){
     clear
-    if [ $DEBUG -eq 1 ]; then echo "function Examples"; fi
+    if [ $DEBUG -eq "1" ]; then echo "function Examples"; fi
     echo "******************************************************"
     echo "*********** $COMPANY_NAME_PROPER **********************"
     echo "*********** $PROGRAMS_NAME_PROPER *************************"
@@ -219,7 +219,7 @@ Examples(){
 }
 Help(){
     clear
-    if [ $DEBUG -eq 1 ]; then echo "function Help"; fi
+    if [ $DEBUG -eq "1" ]; then echo "function Help"; fi
     # Display Help
     echo "Description of the script functions are:"
     echo 
@@ -235,12 +235,12 @@ Help(){
     echo
 }
 exit_abnormal(){  # Function: Exit with error.
-    if [ $DEBUG -eq 1 ]; then echo "function exit_abnormal"; fi
+    if [ $DEBUG -eq "1" ]; then echo "function exit_abnormal"; fi
     Help
     exit 1
 }
 License(){
-    if [ $DEBUG -eq 1 ]; then echo "function License"; fi
+    if [ $DEBUG -eq "1" ]; then echo "function License"; fi
 	# Display License notification
 	echo 
 	echo "License agreement is:"
