@@ -12,7 +12,7 @@
 # Original_Filename: conkytoggleflux.sh
 # Description: Toggles any program ON/OFF. With only one instance running
 # Additional_Notes: 
-# Version: 3.04
+# Version: 3.05
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -22,6 +22,7 @@
 # Last_Modified: Wed 11-01-2023
 # Last_Modified: 11-13-2023
 # Last_Modified: 12-23-2023
+# Last_Modified: 02-01-2024
 # Source: 
 # Additional_Sources: 
 # License: 
@@ -90,7 +91,9 @@ COMPANY_NAME_PROPER="Ashers Programs.com"
 PROGRAMS_NAME="ashers_toggle.sh"
 PROGRAMS_NAME_PROPER="Ashers Toggle.sh"
 
-VERSION="3.04"
+$PROGRAM_SED="/usr/bin/sed"
+
+VERSION="3.05"
 
 # Internal Variables do NOT change
 DEFAULT=1 # The Default program is being used otherwise the option -p was chosen.
