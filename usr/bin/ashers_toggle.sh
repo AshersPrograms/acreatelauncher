@@ -12,8 +12,8 @@
 # Original_Filename: conkytoggleflux.sh
 # Description: Toggles any program ON/OFF. With only one instance running
 # Additional_Notes: Version 3.06 added kill so if a program is running kill the program.KILL
-# Version: 3.06
-VERSION="3.06"
+# Version: 3.07
+VERSION="3.07"
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -24,6 +24,7 @@ VERSION="3.06"
 # Last_Modified: 11-13-2023
 # Last_Modified: 12-23-2023
 # Last_Modified: 02-01-2024
+# Last_Modified: 03-10-2024
 # Source: 
 # Additional_Sources: 
 # License: 
@@ -69,10 +70,7 @@ VERSION="3.06"
 #   1 = Program was turned off
 #   2 = Abnormal Exit
 # 
-# 
 # Example of running the program
-# 
-# 
 # 
 # ashers_toggle.sh 
 ### This will toggle conky. 
@@ -114,7 +112,7 @@ ACTIVATE_ARGUMENTS=0 # this is 1 if user actives the option -a (post arguments)
 ABNORMAL_EXIT=0
 # START OF FUNCTIONS
 launch_conky(){
-[ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "function launch_conky"
+    [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "function launch_conky"
     CONKY_TEMP=$($PROGRAM_MKTEMP --tmpdir=${XDG_RUNTIME_DIR:-/tmp} conky-startup.sh.XXXXXXXXXXXX)
     $PROGRAM_SED -e 's/^[[:space:]]*sleep.*/sleep 1s/' "$HOME"/.conky/conky-startup.sh > $CONKY_TEMP
     $PROGRAM_SH $CONKY_TEMP
@@ -127,10 +125,10 @@ autostart_off(){
     fi
 }
 autostart_on(){
-[ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "function autostart_on"
-if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
-    $PROGRAM_SED -i -r s/Hidden=.*/Hidden=false/ "$HOME"/.config/autostart/conky.desktop
-fi
+    [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "function autostart_on"
+    if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
+        $PROGRAM_SED -i -r s/Hidden=.*/Hidden=false/ "$HOME"/.config/autostart/conky.desktop
+    fi
 }
 Debugging(){
     [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "function Debugging"
@@ -211,7 +209,7 @@ Examples(){
     $PROGRAM_ECHO "*********** $PROGRAMS_NAME_PROPER *************************"
     $PROGRAM_ECHO "*********** Version: $VERSION ****************************"
     $PROGRAM_ECHO "******************************************************"
-    $PROGRAM_ECHO "Syntax: $PROGRAMS_NAME [-d|e|g|h|k|n|p[ProgramsName]|v]"
+    $PROGRAM_ECHO "Syntax: $PROGRAMS_NAME [-a[Post Arguments]|d|e|g|h|k|n|p[ProgramsName]|s[SpecialName]|v]"
     $PROGRAM_ECHO 
     $PROGRAM_ECHO "# Displays this Example Section"
     $PROGRAM_ECHO "$PROGRAMS_NAME -e"
@@ -234,7 +232,12 @@ Examples(){
     $PROGRAM_ECHO "# Kill the program is it's running"
     $PROGRAM_ECHO "$PROGRAMS_NAME -kp synergy"
     $PROGRAM_ECHO ""
+    $PROGRAM_ECHO "# Post arguments"
     $PROGRAM_ECHO ""
+    $PROGRAM_ECHO "$PROGRAMS_NAME -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/media/asher/5.0 TB Seagate/games/AshersBest/NBA Jam.bin' @@ \""
+    $PROGRAM_ECHO ""
+    $PROGRAM_ECHO "# Special Name"
+    $PROGRAM_ECHO "$PROGRAMS_NAME -p \"/usr/bin/flatpak\" -s \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/media/asher/5.0 TB Seagate/games/AshersBest/NBA Jam.bin' @@ \""
     $PROGRAM_ECHO ""
     $PROGRAM_ECHO "# No Lets Start a Program Only"
     $PROGRAM_ECHO "# and only one instance of the program"
@@ -258,16 +261,18 @@ Help(){
     # Display Help
     $PROGRAM_ECHO "Description of the script functions are:"
     $PROGRAM_ECHO 
-    $PROGRAM_ECHO "Syntax: $PROGRAMS_NAME [-d|e|g|h|k|n|p[ProgramsName]|v]"
+    $PROGRAM_ECHO "Syntax: $PROGRAMS_NAME [-d|e|g|h|k|n|p[ProgramsName]|s[SpecialName]|v]"
     $PROGRAM_ECHO "options:"
-    $PROGRAM_ECHO "-d                 Turn Debug ON"
-    $PROGRAM_ECHO "-e                 Print the Example for this Program."
-    $PROGRAM_ECHO "-g                 Print the GPL license notification."
-    $PROGRAM_ECHO "-k                 Kill the program if is is running."
-    $PROGRAM_ECHO "-h                 Print this Help."
-    $PROGRAM_ECHO "-n                 Do not kill the program only start it up, with no repeat."
-    $PROGRAM_ECHO "-p ProgramsName    Specify the program you want to toggle."
-    $PROGRAM_ECHO "-v                 Print software version and exit."
+    $PROGRAM_ECHO "-a <Post Arguments> Arguments post ProgramsName"
+    $PROGRAM_ECHO "-d                  Turn Debug ON"
+    $PROGRAM_ECHO "-e ***              Example for this Program."
+    $PROGRAM_ECHO "-g                  Print the GPL license notification."
+    $PROGRAM_ECHO "-k                  Kill the program if is is running."
+    $PROGRAM_ECHO "-h                  Print this Help."
+    $PROGRAM_ECHO "-n                  Do not kill the program only start it up, with no repeat."
+    $PROGRAM_ECHO "-p <ProgramsName>   Specify the program you want to toggle."
+    $PROGRAM_ECHO "-s <SpecialName>    Special Name to kill"
+    $PROGRAM_ECHO "-v                  Print software version and exit."
     $PROGRAM_ECHO
 }
 exit_abnormal(){  # Function: Exit with error.
@@ -292,7 +297,7 @@ Version(){
 # END OF FUNCTIONS
 
 # PROGRAM STARTS HERE
-while getopts "adehklnp:v" options; do #Get the command line options
+while getopts "a:dehklnp:s:v" options; do #Get the command line options
     case "${options}" in
         a) # Post Arguments
             ARGUMENTS="${OPTARG}"
