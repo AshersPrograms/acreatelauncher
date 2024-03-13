@@ -17,8 +17,6 @@
 # Additional_Notes: Version 3.08 adds function DisplayHeader
 # Additional_Notes: Version 3.08 adds function DisplayStarLine
 # Additional_Notes: Version 3.08 updates functions Version, Examples, Help, License
-# Additional_Notes: Version 3.08 
-# Additional_Notes: Version 3.08 
 # Version: 3.08
 VERSION="3.08"
 # Date: 11-13-2023
