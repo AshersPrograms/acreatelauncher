@@ -298,8 +298,18 @@ function Created_By(){
 
 function main(){
     [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "function main"
-    RESULTS=$($PROGRAM_PS -aux | $PROGRAM_GREP $PROGRAM | $PROGRAM_GREP -c -v grep) # this is a Variable that I have know for a long time.
-    RESULTS2=$($PROGRAM_PGREP -c -u "$USER" -x $PROGRAM) # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
+    
+    # $ACTIVATE_SPECIAL_NAME
+    # $SPECIAL_NAME
+    local RESULTS=0
+    local RESUTLS2=0
+    if [ "$ACTIVATE_SPECIAL_NAME" -eq 1 ]; then
+        RESULTS=$($PROGRAM_PS -aux | $PROGRAM_GREP $SPECIAL_NAME | $PROGRAM_GREP -c -v grep) # this is a Variable that I have know for a long time.
+        RESULTS2=$($PROGRAM_PGREP -c -u "$USER" -x $SPECIAL_NAME) # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
+    else
+        RESULTS=$($PROGRAM_PS -aux | $PROGRAM_GREP $PROGRAM | $PROGRAM_GREP -c -v grep) # this is a Variable that I have know for a long time.
+        RESULTS2=$($PROGRAM_PGREP -c -u "$USER" -x $PROGRAM) # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
+    fi
     #DEFAULT=0 # The DEFAULT program is NOT being used.
     if [ "$DEFAULT" -eq 0 ]; then # the default program is NOT being used and $RESULTS needs to be adjusted for some reason the results always come out 2 and if the program is running the results are 3.
         [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "RESULTS will now be modified: " $RESULTS
@@ -307,12 +317,18 @@ function main(){
         [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "RESULTS Adjusted: " $RESULTS
     fi
     if [ "$DEBUG" -eq 1 ]; then
-        $PROGRAM_ECHO "The program to toggle is: " $PROGRAM
+        
+        if [ "$ACTIVATE_SPECIAL_NAME" -eq 1 ]; then
+            echo "The program to start is: $PROGRAM"
+            echo "The program to toggle is: $SPECIAL_NAME"
+        else
+            $PROGRAM_ECHO "The program to toggle is: " $PROGRAM
+        fi 
         $PROGRAM_ECHO "RESULTS: " $RESULTS
         $PROGRAM_ECHO "RESULTS2: " $RESULTS2
         $PROGRAM_ECHO "NUMBER2: " $NUMBER2
     fi
-    let "RESULTS += $RESULTS2"; # Adds the two results.
+    RESULTS=$((RESULTS + RESULTS2)) # Adds the two results.
     if [ "$RESULTS" -eq 0 ]; then # if both results both returned 0 then run the program.
         if [ "$KILL" -eq 0 ]; then
             [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "Starting the Program: " $PROGRAM
@@ -349,9 +365,9 @@ function main(){
                 $PROGRAM_KILLALL -u "$USER" $PROGRAM --quiet
             fi
         fi
-        if [ $PROGRAM == "synergy" ]; then
+        if [ "$PROGRAM" == "synergy" ]; then
             [ "$DEBUG" -eq 1 ] && $PROGRAM_ECHO "extra killall for synergy: killall: " $PROGRAMB
-            PROGRAMB=synergys
+            #PROGRAMB=synergys
             PROGRAMB="synergys"
             $PROGRAM_KILLALL -u "$USER" $PROGRAMB --quiet 
         fi
