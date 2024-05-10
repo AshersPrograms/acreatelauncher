@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/bin/bash
 # Title: Ashers Toggle Plus
 # Author: Asher Simcha
 # Additional Authors: Kerry for antiX
@@ -18,8 +18,8 @@
 # Additional_Notes: Version 3.08 adds function DisplayStarLine
 # Additional_Notes: Version 3.08 updates functions Version, Examples, Help, License
 # Additional_Notes: Version 3.09 Updates Code Compliance
-# Version: 3.09
-VERSION="3.09"
+# Version: 3.10
+VERSION="3.10"
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -33,6 +33,7 @@ VERSION="3.09"
 # Last_Modified: 03-10-2024
 # Last_Modified: 03-10-2024
 # Last_Modified: 04-04-2024
+# Last_Modified: 05-09-2024
 # Source: 
 # Additional_Sources: 
 # License: 
@@ -100,7 +101,7 @@ Programs_Name_Proper="Ashers Toggle.sh"
 Website_Location="https://$Company_Name/?program=asherstoggle"
 
 Program_Clear="/usr/bin/clear"
-Program_Echo="/usr/bin/echo"
+# Program_Echo="/usr/bin/echo"
 Program_Grep="/usr/bin/grep"
 Program_Killall="/usr/bin/killall"
 Program_Mktemp="/usr/bin/mktemp"
@@ -122,14 +123,14 @@ Abnorman_Exit=0
 # START OF FUNCTIONS
 
 function exit_abnormal(){  # Function: Exit with error.
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function exit_abnormal line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function exit_abnormal line: %i\n" "$LINENO"
     Abnorman_Exit=1
     Help
     exit 2
 }
 
 function launch_conky(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function launch_conky line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function launch_conky line: %i\n" "$LINENO"
     local Conky_Temp
 #     Conky_Temp=$($Program_Mktemp --tmpdir=${XDG_RUNTIME_DIR:-/tmp} conky-startup.sh.XXXXXXXXXXXX)
     Conky_Temp=$($Program_Mktemp --tmpdir="${XDG_RUNTIME_DIR:-/tmp}" conky-startup.sh.XXXXXXXXXXXX)
@@ -139,169 +140,164 @@ function launch_conky(){
 }
 
 function autostart_off(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function autostart_off line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function autostart_off line: %i\n" "$LINENO"
     if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
         $Program_Sed -i -r s/Hidden=.*/Hidden=true/ "$HOME"/.config/autostart/conky.desktop
     fi
 }
 
 function autostart_on(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function autostart_on line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function autostart_on line: %i\n" "$LINENO"
     if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
         $Program_Sed -i -r s/Hidden=.*/Hidden=false/ "$HOME"/.config/autostart/conky.desktop
     fi
 }
 
 function Debugging(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function Debugging line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function Debugging line: %i\n" "$LINENO"
     DEBUG=1
 }
 
 function DisplayStarLine(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function DisplayStarLine line: $LINENO"
-    $Program_Echo "******************************************************"
+    [ "$DEBUG" -eq 1 ] && printf "function DisplayStarLine line: %i\n" "$LINENO"
+    printf "******************************************************\n"
 }
 
 function DisplayHeader(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function DisplayHeader line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function DisplayHeader line: %i\n" "$LINENO"
     DisplayStarLine
-    $Program_Echo "*********** $Company_Name_Proper **********************"
-    $Program_Echo "*********** $Programs_Name_Proper *************************"
-    $Program_Echo "*********** Version: $VERSION ****************************"
+    printf "*********** %s **********************
+*********** %s *************************
+*********** Version: %s ****************************\n" "$Company_Name_Proper" "$Programs_Name_Proper" "$VERSION" 
     DisplayStarLine
 }
 
 function Examples(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function Examples line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function Examples line: %i\n" "$LINENO"
     $Program_Clear
     DisplayHeader
-    $Program_Echo "Syntax: $PROGRAMS_NAME [-a[Post Arguments]|d|e|g|h|k|n|o|p[ProgramsName]|s[SpecialName]|v]"
-    $Program_Echo 
-    $Program_Echo "# Displays this Example Section"
-    $Program_Echo "$PROGRAMS_NAME -e"
-    $Program_Echo 
-    $Program_Echo "# Display the Help file"
-    $Program_Echo "$PROGRAMS_NAME -h"
-    $Program_Echo 
-    $Program_Echo "# Display the License"
-    $Program_Echo "$PROGRAMS_NAME -l"
-    $Program_Echo 
-    $Program_Echo "# Display original authors list"
-    $Program_Echo "$PROGRAMS_NAME -o"
-    $Program_Echo 
-    $Program_Echo "# Display the Version information"
-    $Program_Echo "$PROGRAMS_NAME -v"
-    $Program_Echo 
-    $Program_Echo "# Toggle Conky on and off (default with no parameters)"
-    $Program_Echo "$PROGRAMS_NAME"
-    $Program_Echo 
-    $Program_Echo "# Toggle a program Synergy"
-    $Program_Echo "$PROGRAMS_NAME -p synergy"
-    $Program_Echo ""
-    $Program_Echo "# Start a Program Only, run only one instance of the program:"
-    $Program_Echo "$PROGRAMS_NAME -np mx-tools "
-    $Program_Echo 
-    $Program_Echo "# Kill the program if it's running"
-    $Program_Echo "$PROGRAMS_NAME -kp synergy"
-    $Program_Echo ""
-    $Program_Echo "# Toggle a program with post arguments:"
-    $Program_Echo "This will toggle the program, flatpak"
-    $Program_Echo "$PROGRAMS_NAME -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/media/asher/5.0 TB Seagate/games/AshersBest/NBA Jam.bin' @@ \""
-    $Program_Echo ""
-    $Program_Echo "# Toggle a program with Special Name: this will toggle the program 'ashersmediacenter'"
-    $Program_Echo "$PROGRAMS_NAME -p \"/home/asher/ProgramDocuments/ashersmediacenter/ashersmediacenter\" -s \"ashersmediacenter\""
-    $Program_Echo ""
-    $Program_Echo " # Start a Program Only: with, special name and post arguments; This will only start the program "
-    $Program_Echo "$PROGRAMS_NAME -np \"/usr/bin/flatpak\" -a \"run --branch=stable --arch=x86_64 --command=pcsx2-qt net.pcsx2.PCSX2\""
-    $Program_Echo "# "
-    $Program_Echo "# To Start Up Debugging type"
-    $Program_Echo "# This is NOT recommended using these options in a program, "
-    $Program_Echo "#   these options are here for Developers ONLY"
-    $Program_Echo "$PROGRAMS_NAME -d"
-    $Program_Echo "$PROGRAMS_NAME -dnp mx-tools"
-    $Program_Echo "$PROGRAMS_NAME -dp synergy"
+    printf "Syntax: %s [-a[Post Arguments]|d|e|g|h|k|n|o|p[ProgramsName]|s[SpecialName]|v]
+    
+    # Displays this Example Section
+    %s -e
+    
+    # Display the Help file
+    %s -h
+    
+    # Display the License
+    %s -l
+    
+    # Display original authors list
+    %s -o
+    
+    # Display the Version information
+    %s -v
+    
+    # Toggle Conky on and off (default with no parameters)
+    %s
+    
+    # Toggle a program Synergy
+    %s -p synergy
+    
+    # Start a Program Only, run only one instance of the program:
+    %s -np mx-tools
+    
+    # Kill the program if it's running
+    %s -kp synergy
+    
+    # Toggle a program with post arguments:
+    This will toggle the program, flatpak
+    %s -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/media/asher/5.0 TB Seagate/games/AshersBest/NBA Jam.bin' @@ \"
+    
+    # Toggle a program with Special Name: this will toggle the program 'ashersmediacenter'
+    %s -p \"/home/asher/ProgramDocuments/ashersmediacenter/ashersmediacenter\" -s \"ashersmediacenter\"
+    
+     # Start a Program Only: with, special name and post arguments; This will only start the program 
+    %s -np \"/usr/bin/flatpak\" -a \"run --branch=stable --arch=x86_64 --command=pcsx2-qt net.pcsx2.PCSX2\"
+    
+    # To Start Up Debugging type
+    # This is NOT recommended using these options in a program, 
+    #   these options are here for Developers ONLY
+    %s -d
+    %s -dnp mx-tools
+    %s -dp synergy\n" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
+    
     Created_By
 }
 
 function Help(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function Help line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function Help line: %i\n" "$LINENO"
     [ "$Abnorman_Exit" -eq 0 ] && $Program_Clear
     DisplayHeader
-    $Program_Echo "Description of the script functions are:"
-    $Program_Echo 
-    $Program_Echo "Syntax: $PROGRAMS_NAME [-d|e|h|k|l|n|o|p[ProgramsName]|s[SpecialName]|v]"
-    $Program_Echo "options:"
-    $Program_Echo "-a <Post Arguments> Arguments:           Post arguments for program being specified, must be used with option -p"
-    $Program_Echo "-d                  Debug:               Turn Debug ON! This will print extensive developers information."
-    $Program_Echo "-e ***************  Examples:            Command line examples for this Program."
-    $Program_Echo "-k                  Kill;                Turn off the program if it is running."
-    $Program_Echo "-h                  Help:                Print this Help page."
-    $Program_Echo "-l                  License:             Print the license notification."
-    $Program_Echo "-n                  No Kill:             Do not kill the program only start it up, with no repeat."
-    $Program_Echo "-o                  Original Authors:    Print a list of authors that created this program."
-    $Program_Echo "-p <ProgramsName>   Program:             Specify the program you want to toggle"
-    $Program_Echo "-s <SpecialName>    Special Name:        What program to turn of program to turn off, must be used with option -p"
-    $Program_Echo "-v                  Version:             Print software version and exit."
-    $Program_Echo ""
-    $Program_Echo "EXTRA_NOTE: For more help check out: $PROGRAMS_NAME -e"
-    $Program_Echo ""
-    $Program_Echo "Advanced Techniques; the output code"
-    $Program_Echo "The [-e|l|h|o|v]"
-    $Program_Echo "will all return 0"
-    $Program_Echo "otherwise:"
-    $Program_Echo "The return codes are:"
-    $Program_Echo "0 = Program was turned on"
-    $Program_Echo "1 = Program was turned off"
-    $Program_Echo "2 = Abnormal Exit"
+     printf "Description of the script functions are:
+     
+     Syntax: %s [-d|e|h|k|l|n|o|p[ProgramsName]|s[SpecialName]|v]
+     options:
+     -a <Post Arguments> Arguments:           Post arguments for program being specified, must be used with option -p
+     -d                  Debug:               Turn Debug ON! This will print extensive developers information.
+     -e ***************  Examples:            Command line examples for this Program.
+     -k                  Kill;                Turn off the program if it is running.
+     -h                  Help:                Print this Help page.
+     -l                  License:             Print the license notification.
+     -n                  No Kill:             Do not kill the program only start it up, with no repeat.
+     -o                  Original Authors:    Print a list of authors that created this program.
+     -p <ProgramsName>   Program:             Specify the program you want to toggle
+     -s <SpecialName>    Special Name:        What program to turn off, must be used with option -p
+     -v                  Version:             Print software version and exit.
+     
+     EXTRA_NOTE: For more help check out: %s -e
+     
+     Advanced Techniques; the output code
+     The [-e|l|h|o|v]
+     will all return 0
+     otherwise:
+     The return codes are:
+     0 = Program was turned on
+     1 = Program was turned off
+     2 = Abnormal Exit\n" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
     Created_By
 }
 
 function License(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function License line: $LINENO"
+    [ "$DEBUG" -eq 1 ] && printf "function License line: %i\n" "$LINENO"
 	DisplayHeader
-	$Program_Echo 
-	$Program_Echo "License agreement is:"
-	$Program_Echo "https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html"
-	$Program_Echo 
+	printf "License agreement is:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html\n"
 	Created_By
 }
 
 function Version(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function Version line: $LINENO"
-    $Program_Echo "$Company_Name_Proper"
-    $Program_Echo "$Programs_Name_Proper"
-    $Program_Echo "$VERSION"
+    [ "$DEBUG" -eq 1 ] && printf "function Version line: %i\n" "$LINENO"
+    printf "%s\n%s\n%s\n" "$Company_Name_Proper" "$Programs_Name_Proper" "$VERSION"
 }
 
 function Original_Authors(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function Original_Authors line: $LINENO"
-    $Program_Echo "**************************************************************"
-    $Program_Echo "$Programs_Name_Proper"
-    $Program_Echo ""
-    $Program_Echo "A list of authors:"
-    $Program_Echo ""
-    $Program_Echo "Asher Simcha from $Company_Name_Proper"
-    $Program_Echo "Kerry from antiX"
-    $Program_Echo "anticapitalista from antiX"
-    $Program_Echo "secipolla from antiX"
-    $Program_Echo "dolphin oracle from mx linux version 17"
-    $Program_Echo "fehlix"
-    $Program_Echo ""
-    Created_by
+    [ "$DEBUG" -eq 1 ] && printf "function Original_Authors line: %i\n" "$LINENO"
+    printf "**************************************************************
+    %s
+    
+    A list of authors:
+    Asher Simcha from %s
+    Kerry from antiX
+    anticapitalista from antiX
+    secipolla from antiX
+    dolphin oracle from mx linux version 17
+    fehlix
+    \n" "$Programs_Name_Proper" "$Company_Name_Proper"
+    Created_By
 }
 
 function Created_By(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function created_by line: $LINENO"
-    $Program_Echo "This file is currently being developed:"
-    $Program_Echo "Ashers Simcha $Company_Name_Proper"
-    $Program_Echo ""
-    $Program_Echo "For more information about this program go to:"
-    $Program_Echo "$Website_Location"
-    $Program_Echo ""
+    [ "$DEBUG" -eq 1 ] && printf "function created_by line: %i\n" "$LINENO"
+    printf "This file is currently being developed by:
+Ashers Simcha %s
+    
+For more information about this program go to:
+%s\n" "$Company_Name_Proper" "$Website_Location"
 }
 
 function main(){
-    [ "$DEBUG" -eq 1 ] && $Program_Echo "function main"
+    [ "$DEBUG" -eq 1 ] && printf "function main line: %i\n" "$LINENO"
     
     # $Activate_Special_Name
     # $Special_Name
@@ -316,27 +312,27 @@ function main(){
     fi
     #Default=0 # The DEFAULT program is NOT being used.
     if [ "$Default" -eq 0 ]; then # the default program is NOT being used and $RESULTS needs to be adjusted for some reason the results always come out 2 and if the program is running the results are 3.
-        [ "$DEBUG" -eq 1 ] && $Program_Echo "RESULTS will now be modified: $RESULTS"
+        [ "$DEBUG" -eq 1 ] && printf "RESULTS will now be modified: %i\n" "$RESULTS"
 #         let "RESULTS -= 2"; # Subtracting 2 if the default PROGRAM is NOT running.
         ((RESULTS-=2))
-        [ "$DEBUG" -eq 1 ] && $Program_Echo "RESULTS Adjusted: $RESULTS"
+        [ "$DEBUG" -eq 1 ] && printf "RESULTS Adjusted: %i\n" "$RESULTS"
     fi
     if [ "$DEBUG" -eq 1 ]; then
         
         if [ "$Activate_Special_Name" -eq 1 ]; then
-            echo "The program to start is: $PROGRAM"
-            echo "The program to toggle is: $Special_Name"
+            printf "The program to start is: %s\n" "$PROGRAM"
+            printf "The program to toggle is: %s\n" "$Special_Name"
         else
-            $Program_Echo "The program to toggle is: $PROGRAM"
+            printf "The program to toggle is: %s\n" "$PROGRAM"
         fi 
-        $Program_Echo "RESULTS: $RESULTS"
-        $Program_Echo "RESULTS2: $RESULTS2"
-        $Program_Echo "NUMBER2:  $NUMBER2"
+        printf "RESULTS:  %i\n" "$RESULTS"
+        printf "RESULTS2: %i\n" "$RESULTS2"
+        printf "NUMBER2:  %i\n" "$NUMBER2"
     fi
     RESULTS=$((RESULTS + RESULTS2)) # Adds the two results.
     if [ "$RESULTS" -eq 0 ]; then # if both results both returned 0 then run the program.
         if [ "$KILL" -eq 0 ]; then
-            [ "$DEBUG" -eq 1 ] && $Program_Echo "Starting the Program: " $PROGRAM
+            [ "$DEBUG" -eq 1 ] && printf "Starting the Program: " $PROGRAM
             if [ "$Default" -eq 1 ]; then # DEFAULT program needs more adjusting
 #                 if [ grep -q "conky -c" "$HOME"/.conky/conky-startup.sh 2>/dev/null ]; then # Correction by shellcheck
 #                 if grep -q "conky -c" "$HOME/.conky/conky-startup.sh" 2>/dev/null; then
@@ -351,10 +347,10 @@ function main(){
                     fi
                 fi
 #           elif [ $PROGRAM == "synergy" ]; then # this where you can write exceptions in just add another elif with a new statement.
-#               [ "$DEBUG" -eq 1 ] && $Program_Echo "sysnergy is an exception program where special start up can go instead.\r\nPlease that this is just an example."; fi
+#               [ "$DEBUG" -eq 1 ] && printf "sysnergy is an exception program where special start up can go instead.\r\nPlease that this is just an example.\n"; fi
 #               $PROGRAM & >/dev/null
             else
-                [ "$DEBUG" -eq 1 ] && $Program_Echo "This is where most programs will be started from "
+                [ "$DEBUG" -eq 1 ] && printf "This is where most programs will be started from \n"
                 if [ "$Activate_Arguments" -eq 1 ]; then
 #                     $PROGRAM $Arguments & >/dev/null
                     $PROGRAM "$Arguments" 2>/dev/null &
@@ -366,7 +362,7 @@ function main(){
         fi
         exit 0; # this will now give a proper exit code.
     else # else if both results were greater then 1 the stop the program.
-        [ "$DEBUG" -eq 1 ] && $Program_Echo "Stopping the Program: " $PROGRAM 
+        [ "$DEBUG" -eq 1 ] && printf "Stopping the Program: %s\n" "$PROGRAM"
         if [ "$NoKill" -eq 0 ]; then
             if [ "$Activate_Special_Name" -eq 1 ]; then
                 $Program_Killall -u "$USER" "$Special_Name" --quiet
@@ -375,13 +371,13 @@ function main(){
             fi
         fi
         if [ "$PROGRAM" == "synergy" ]; then
-            [ "$DEBUG" -eq 1 ] && $Program_Echo "extra killall for synergy: killall: $PROGRAMB"
+            [ "$DEBUG" -eq 1 ] && printf "extra killall for synergy: killall: %s\n" "$PROGRAMB"
             #PROGRAMB=synergys
             PROGRAMB="synergys"
             $Program_Killall -u "$USER" $PROGRAMB --quiet 
         fi
         if [ "$Default" -eq 1 ]; then # Default program needs more adjusting
-            [ "$DEBUG" -eq 1 ] && $Program_Echo "autostart for conky is starting"
+            [ "$DEBUG" -eq 1 ] && printf "autostart for conky is starting\n"
             autostart_off
         fi      
         exit 1; # this will now give a proper exit code
@@ -394,7 +390,7 @@ while getopts "a:dehklnop:s:v" options; do #Get the command line options
     case "${options}" in
         d) # Turn Debug On # Put Debug first 
             Debugging;
-            [ "$DEBUG" -eq 1 ] && $Program_Echo "DEBUGGING has been turned ON. line: $LINENO"
+            [ "$DEBUG" -eq 1 ] && printf "DEBUGGING has been turned ON. line: %i\n" "$LINENO"
             ;;
         a) # Post Arguments
             Arguments="${OPTARG}"
@@ -430,11 +426,11 @@ while getopts "a:dehklnop:s:v" options; do #Get the command line options
             Version
             exit 0;;
         \?) # Invalid option
-            $Program_Echo "Error: Invalid option(s)";
+            printf "Error: Invalid option(s)\n";
             exit_abnormal
             ;; 
         :)                                    # If expected argument omitted:
-            $Program_Echo "Error: -${OPTARG} requires an argument."
+            printf "Error: -%s requires an argument.\n" "${OPTARG}"
             exit_abnormal                       # Exit abnormally.
             ;;
         *)                                    # If unknown (any other) option:
