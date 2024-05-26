@@ -18,8 +18,9 @@
 # Additional_Notes: Version 3.08 adds function DisplayStarLine
 # Additional_Notes: Version 3.08 updates functions Version, Examples, Help, License
 # Additional_Notes: Version 3.09 Updates Code Compliance
-# Version: 3.10
-VERSION="3.10"
+# Additional_Notes: Version 3.11 Added ability to call long names
+# Version: 3.11
+VERSION="3.11"
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -305,10 +306,10 @@ function main(){
 #     local RESUTLS2=0
     if [ "$Activate_Special_Name" -eq 1 ]; then
         RESULTS=$($Program_Ps -aux | $Program_Grep "$Special_Name" | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
-        RESULTS2=$($Program_Pgrep -c -u "$USER" -x "$Special_Name") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
+        RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$Special_Name") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     else
         RESULTS=$($Program_Ps -aux | $Program_Grep $PROGRAM | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
-        RESULTS2=$($Program_Pgrep -c -u "$USER" -x "$PROGRAM") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
+        RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$PROGRAM") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     fi
     #Default=0 # The DEFAULT program is NOT being used.
     if [ "$Default" -eq 0 ]; then # the default program is NOT being used and $RESULTS needs to be adjusted for some reason the results always come out 2 and if the program is running the results are 3.
