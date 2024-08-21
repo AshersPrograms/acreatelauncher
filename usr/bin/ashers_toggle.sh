@@ -333,7 +333,7 @@ function main(){
     RESULTS=$((RESULTS + RESULTS2)) # Adds the two results.
     if [ "$RESULTS" -eq 0 ]; then # if both results both returned 0 then run the program.
         if [ "$KILL" -eq 0 ]; then
-            [ "$DEBUG" -eq 1 ] && printf "Starting the Program: " $PROGRAM
+            [ "$DEBUG" -eq 1 ] && printf "Starting the Program: %s\n" "$PROGRAM"
             if [ "$Default" -eq 1 ]; then # DEFAULT program needs more adjusting
 #                 if [ grep -q "conky -c" "$HOME"/.conky/conky-startup.sh 2>/dev/null ]; then # Correction by shellcheck
 #                 if grep -q "conky -c" "$HOME/.conky/conky-startup.sh" 2>/dev/null; then
