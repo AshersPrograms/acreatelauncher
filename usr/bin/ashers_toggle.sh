@@ -166,7 +166,6 @@ function CheckOnceMore(){
         WindowId=$(printf "%s\n" "$thisprogram" | $Program_Awk '{print $1}')
         lineCompare=$(normalize "$thisprogramProper")
         if [[ "$lineCompare" == "$ProgramOnTop" ]]; then
-            printf "\nline Compare\n %s == %s \n" "$lineCompare" "$ProgramOnTop"
             printf "%s" "$WindowId"
             Pass=1
         fi
@@ -206,7 +205,6 @@ function Start_Fullscreen(){
     # each command must be given on separate lines.
     local WindowId
     WindowId="$1"
-#     $Program_Wmctrl -i -r "$WindowId" -b add,fullscreen
     $Program_Wmctrl -i -r "$WindowId" -b add,maximized_vert,maximized_horz
 }
 function Start_Hidden(){
@@ -233,7 +231,6 @@ function exit_abnormal(){  # Function: Exit with error.
 function launch_conky(){
     [ "$DEBUG" -eq 1 ] && printf "function launch_conky line: %i\n" "$LINENO"
     local Conky_Temp
-#     Conky_Temp=$($Program_Mktemp --tmpdir=${XDG_RUNTIME_DIR:-/tmp} conky-startup.sh.XXXXXXXXXXXX)
     Conky_Temp=$($Program_Mktemp --tmpdir="${XDG_RUNTIME_DIR:-/tmp}" conky-startup.sh.XXXXXXXXXXXX)
     $Program_Sed -e 's/^[[:space:]]*sleep.*/sleep 1s/' "$HOME"/.conky/conky-startup.sh > "$Conky_Temp"
     $Program_Sh "$Conky_Temp"
@@ -525,43 +522,14 @@ function main(){
                     fi
                 fi
                 if [ "$ALWAYSONTOP" -eq 1 ]; then # start Above others
-#                     if [ $Always_On_Top_Special_Name -eq 1 ]; then
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program special parameters: %s line: %i\n" "$Special_Name" "$LINENO"
-#                         # $Program_Sleep 2 && Always_On_Top "$Special_Name" &
-#                         Always_On_Top2 "$WindowId"
-#                     else
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program: %s\n" "$PROGRAM"
-#                         $Program_Sleep 2 && Always_On_Top "$PROGRAM" &
-#                     fi
                     Always_On_Top "$WindowId"
                 elif [ "$START_BELOW_OTHERS" -eq 1 ]; then # start Bellow others
-#                     if [ $Always_On_Top_Special_Name -eq 1 ]; then
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program special parameters: %s line: %i\n" "$Special_Name" "$LINENO"
-#                         $Program_Sleep 2 && Always_Below_Other_Windows "$Special_Name" &
-#                     else
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program: %s\n" "$PROGRAM"
-#                         $Program_Sleep 2 && Always_Below_Other_Windows "$PROGRAM" &
-#                     fi
                     Always_Below_Other_Windows "$WindowId"
                 fi
                 if [ "$START_FULLSCREEN" -eq 1 ]; then # Start Fullscreen
-#                     if [ $Always_On_Top_Special_Name -eq 1 ]; then
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program special parameters: %s line: %i\n" "$Special_Name" "$LINENO"
-#                         $Program_Sleep 2 && Start_Fullscreen "$Special_Name" &
-#                     else
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program: %s\n" "$PROGRAM"
-#                         $Program_Sleep 2 && Start_Fullscreen "$PROGRAM" &
-#                     fi
                     Start_Fullscreen "$WindowId"
                 fi
                 if [ "$START_HIDDEN" -eq 1 ]; then # start Hidden
-#                     if [ $Always_On_Top_Special_Name -eq 1 ]; then
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program special parameters: %s line: %i\n" "$Special_Name" "$LINENO"
-#                         $Program_Sleep 2 && Start_Hidden "$Special_Name" &
-#                     else
-#                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program: %s\n" "$PROGRAM"
-#                         $Program_Sleep 2 && Start_Hidden "$PROGRAM" &
-#                     fi
                     Start_Hidden "$WindowId"
                 fi
                 if [ "$START_STICKY" -eq 1 ]; then
