@@ -1,4 +1,5 @@
 #!/bin/bash
+# #!/bin/bash -x ### Execute a specific script while printing each command before executing it
 # Title: Ashers Toggle Plus
 # Author: Asher Simcha
 # Additional Authors: Kerry for antiX
@@ -39,6 +40,8 @@ VERSION="4.02"
 # Last_Modified: 05-09-2024
 # Last_Modified: 12-23-2024
 # Last_Modified: 12-24-2024
+# Last_Modified: 12-25-2024
+# Last_Modified: 12-26-2024
 # Last_Modified: 
 # Source: 
 # Additional_Sources: 
@@ -104,7 +107,7 @@ VERSION="4.02"
 ### This will only start the program but make sure only one instance of the program is running.
 
 DEBUG=0 # NO turn DEBUG off. This can be changed in CLI options
-# DEBUG=1 # Yes turn DEBUG on
+DEBUG=1 # Yes turn DEBUG on
 
 PROGRAM=conky
 
@@ -176,7 +179,6 @@ function CheckOnceMore(){
     if [ "$Pass" -eq 0 ]; then
         printf "";
     fi
-
 }
 function GetWindowID(){
     # Use wmctrl to list windows, grep to find your window, and cut to extract the window ID
@@ -443,29 +445,30 @@ function main(){
     [ "$DEBUG" -eq 1 ] && printf "function main line: %i\n" "$LINENO"
     local RESULTS=0
     if [ "$Activate_Special_Name" -eq 1 ]; then
+        [ "$DEBUG" -eq 1 ] && printf "Activate_Special_Name: 1 line: %i" "$LINENO"
         RESULTS=$($Program_Ps -aux | $Program_Grep "$Special_Name" | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
         RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$Special_Name") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     else
+        [ "$DEBUG" -eq 1 ] && printf "Activate_Special_Name: 0 line: %i" "$LINENO"
         RESULTS=$($Program_Ps -aux | $Program_Grep $PROGRAM | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
         RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$PROGRAM") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     fi
     #Default=0 # The DEFAULT program is NOT being used.
     if [ "$Default" -eq 0 ]; then # the default program is NOT being used and $RESULTS needs to be adjusted for some reason the results always come out 2 and if the program is running the results are 3.
-        [ "$DEBUG" -eq 1 ] && printf "RESULTS will now be modified: %i\n" "$RESULTS"
+        [ "$DEBUG" -eq 1 ] && printf "RESULTS will now be modified: %i line: %i\n" "$RESULTS" "$LINENO"
         ((RESULTS-=2))
-        [ "$DEBUG" -eq 1 ] && printf "RESULTS Adjusted: %i\n" "$RESULTS"
+        [ "$DEBUG" -eq 1 ] && printf "RESULTS Adjusted: %i line: %i\n" "$RESULTS" "$LINENO"
     fi
     if [ "$DEBUG" -eq 1 ]; then
-        
         if [ "$Activate_Special_Name" -eq 1 ]; then
-            printf "The program to start is: %s\n" "$PROGRAM"
-            printf "The program to toggle is: %s\n" "$Special_Name"
+            printf "The program to start is: %s line: %i\n" "$PROGRAM"  "$LINENO"
+            printf "The program to toggle is: %s line: %i\n" "$Special_Name"  "$LINENO"
         else
-            printf "The program to toggle is: %s\n" "$PROGRAM"
+            printf "The program to toggle is: %s line: %i\n" "$PROGRAM"  "$LINENO"
         fi 
-        printf "RESULTS:  %i\n" "$RESULTS"
-        printf "RESULTS2: %i\n" "$RESULTS2"
-        printf "NUMBER2:  %i\n" "$NUMBER2"
+        printf "RESULTS:  %i line: %i\n" "$RESULTS" "$LINENO"
+        printf "RESULTS2: %i line: %i\n" "$RESULTS2" "$LINENO"
+        printf "NUMBER2:  %i line: %i\n" "$NUMBER2" "$LINENO"
     fi
     RESULTS=$((RESULTS + RESULTS2)) # Adds the two results.
     if [ "$RESULTS" -eq 0 ]; then # if both results both returned 0 then run the program.
@@ -488,8 +491,10 @@ function main(){
             else
                 [ "$DEBUG" -eq 1 ] && printf "This is where most programs will be started from line: %i\n" "$LINENO"
                 if [ "$Activate_Arguments" -eq 1 ]; then
+                    [ "$DEBUG" -eq 1 ] && printf "Running the Program %s %s line: %i" "${PROGRAM}" "${Arguments}" "$LINENO"
                     $PROGRAM "$Arguments" 2>/dev/null &
                 else
+                    [ "$DEBUG" -eq 1 ] && printf "Running the Program %s line: %i" "${PROGRAM}" "$LINENO"
                     $PROGRAM 2>/dev/null &
                 fi
                 if [ "$ALWAYSONTOP" -eq 1 ] || [ "$START_BELOW_OTHERS" -eq 1 ] || [ "$START_FULLSCREEN" -eq 1 ] || [ "$START_HIDDEN" -eq 1 ]; then
@@ -541,11 +546,64 @@ function main(){
         exit 0; # this will now give a proper exit code.
     else # else if both results were greater then 1 the stop the program.
         if [ "$NoKill" -eq 0 ]; then
-            [ "$DEBUG" -eq 1 ] && printf "Stopping the Program: %s line: $LINENO\n" "$PROGRAM"
+            [ "$DEBUG" -eq 1 ] && printf "Stopping the Program: %s line: %i\n" "$PROGRAM" "$LINENO"
             if [ "$Activate_Special_Name" -eq 1 ]; then
-                $Program_Killall -u "$USER" "$Special_Name" --quiet
+                
+#                 if [ "$Special_Name" == "yad" ] || [ "$Special_Name" == "/usr/bin/yad" ]; then
+#                     if [ "$DEBUG" -eq 1 ]; then
+#                         printf "Special Name kill is YAD: %s line: %i\n" "$Special_Name" "$LINENO"
+#                         printf "PROGRAM %s line: %i\n" "$PROGRAM" "$LINENO"
+#                         PROGRAM_BASE=$(basename "$PROGRAM")
+#                         PROGRAM_BASE="${PROGRAM_BASE%.*}"
+#                         printf "PROGRAM_BASE %s line: %i\n" "$PROGRAM_BASE" "$LINENO"
+                        # try and go get the windowsID
+#                         local windowsID
+#                         local pid
+#                         windowsID=$(GetWindowID "$PROGRAM_BASE")
+#                         
+#                         if [ -n "$windowsID" ]; then # Not NULL
+#                             printf "Found windowsID: %s line: %i\n" "$windowsID" "$LINENO"
+#                             pid=$(xdotool getwindowpid $windowsID)
+#                             if [ -n "$pid" ]; then
+#                                 printf "pid was: %s line: %i" "$pid" "$LINENO"
+#                             else
+#                                 printf "pid was null. line: %i\n" "$LINENO"
+#                             fi
+#                         else # NULL
+#                             printf "output was NULL PROGRAM_BASE: %s line: %i\n" "$PROGRAM_BASE" "$LINENO"
+#                         fi
+#                         local WindowName
+#                         WindowName=$(xdotool getwindowname "$PROGRAM_BASE")
+#                         WindowName=$(xdotool getwindowname "$PROGRAM_BASE")
+#                         if [ -n "$WindowName" ]; then
+#                             printf "WindowName: %s line: %i\n" "$WindowName" "$LINENO"
+#                         else
+#                             printf "WindowName was NULL, PROGRAM_BASE: %s line: %i\n" "$PROGRAM_BASE" "$LINENO"
+#                         fi
+#                     fi
+                    # OK well in order to do this I want to see is I can get the WindowId 
+                    # then just kill the program from there maybe
+                    #        will NOT be able to use killall and must use kill 
+                    # 
+#                     local theseresults
+#                     local theseoutput
+#                     theseresults=$(ps -aux | grep "$PROGRAM_BASE" |  grep -iq "title=$PROGRAM_BASE" | grep -v "grep" )
+#                     if [ -n "$theseresults" ]; then
+#                         printf "theseresults: %s line: %i\n" "$theseresults" "$LINENO"
+#                     else
+#                         printf "theseresults was NULL, PROGRAM_BASE: %s line: %i\n" "$PROGRAM_BASE" "$LINENO"
+#                     fi
+#                     $Program_Killall -9 -u "$USER" "$Special_Name" --quiet
+#                 else
+#                     [ "$DEBUG" -eq 1 ] && printf "Special Name kill: %s line: %i\n" "$Special_Name" "$LINENO"
+                    # $Program_Killall -u "$USER" "$Special_Name" --quiet
+#                     $Program_Killall -9 -u "$USER" "$Special_Name" --quiet
+#                 fi
+                $Program_Killall -9 -u "$USER" "$Special_Name" --quiet
             else
-                $Program_Killall -u "$USER" $PROGRAM --quiet
+                [ "$DEBUG" -eq 1 ] && printf "Normal Name kill: %s line: %i\n" "$PROGRAM" "$LINENO"
+                
+                $Program_Killall -9 -u "$USER" $PROGRAM --quiet
             fi
         else
             [ "$DEBUG" -eq 1 ] && printf "Skipping kill its a no kill program. line: %i\n" "$LINENO"
