@@ -22,8 +22,9 @@
 # Additional_Notes: Version 3.11 Added ability to call long names
 # Additional_Notes: Version 4.01 Added option -O and -S -O Always On Top -S is special name if start up name is different
 # Additional_Notes: Version 4.02 Added functions Start Fullscreen,Hidden, and Below others.
+# Additional_Notes: Updates Version to 25.01 
 # Version: 4.02
-VERSION="4.02"
+VERSION="25.01"
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -42,6 +43,7 @@ VERSION="4.02"
 # Last_Modified: 12-24-2024
 # Last_Modified: 12-25-2024
 # Last_Modified: 12-26-2024
+# Last_Modified: 01-04-2025
 # Last_Modified: 
 # Source: 
 # Additional_Sources: 

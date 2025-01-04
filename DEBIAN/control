@@ -1,0 +1,8 @@
+Package: ashers_toggle.sh
+Version: 25.01
+Architecture: all
+Priority: optional
+Depends: wmctrl
+Maintainer: Ashers Programs <ashersprograms@gmail.com>
+Description: This program give you the ability to toggle plus.
+ A Terminal program that brings common sense to the Desktop shorcuts.
