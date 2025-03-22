@@ -24,8 +24,9 @@
 # Additional_Notes: Version 4.02 Added functions Start Fullscreen,Hidden, and Below others.
 # Additional_Notes: Updates Version to 25.01 
 # Additional_Notes: Version 25.02 upgrades the kill section to now kill yad programs using -s "yad" and -S "Title Bar Name"
-# Version: 25.02
-VERSION="25.02"
+# Additional_Notes: Version 25.03 Updates all packaging needs and concentrations on production release.
+# Version: 25.03
+VERSION="25.03"
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -45,6 +46,7 @@ VERSION="25.02"
 # Last_Modified: 12-25-2024
 # Last_Modified: 12-26-2024
 # Last_Modified: 01-04-2025
+# Last_Modified: 03-21-2025
 # Last_Modified: 
 # Source: 
 # Additional_Sources: 
@@ -116,18 +118,19 @@ PROGRAM=conky
 
 Company_Name="ashersprograms.com"
 Company_Name_Proper="Ashers Programs.com"
-PROGRAMS_NAME="atoggle.sh"
-Programs_Name_Proper="Ashers Toggle.sh"
-Website_Location="https://$Company_Name/?program=asherstoggle"
+PROGRAMS_NAME="atoggle"
+Programs_Name_Proper="Ashers Toggle"
+Website_Location="https://$Company_Name/?program=atoggle"
 
 # reasons for variableizing all programs
 # #1 Security: Less likely that a user can use $USER/bin/ to change the output of the program
 # #2 Display in a quick look at the programs being used
-# #3 Easy to change is your using /bin/* instead of /usr/bin/*
-# #4 Easier to search for.
+# #3 Easy to change if your using /bin/* instead of /usr/bin/*, or some other directory system.
+# #4 Easier to search for, and see how the programs are being used
+# #5 Easier to debug if issues come up.
 Program_Awk="/usr/bin/awk"
 Program_Clear="/usr/bin/clear"
-# Program_Echo="/usr/bin/echo"
+# Program_Echo="/usr/bin/echo" # Internal Variable of BASH. same as printf.
 Program_Grep="/usr/bin/grep"
 Program_Killall="/usr/bin/killall"
 Program_Mktemp="/usr/bin/mktemp"
@@ -380,8 +383,8 @@ function Help(){
      
      Syntax: %s [-d|e|h|k|l|n|o|O|p[ProgramsName]|s[SpecialName]|v|Y]
      options:
-     -a <Post Arguments> Arguments:           Post arguments for program being specified, must be used with option -p
-     -B                  Below Other Windows  The program after activation will have the option Always Below Other Windows. Cannot be used with -O; -O has priority
+     -a <Post Arguments> Arguments:           Post arguments for the desktop application being specified, must be used with option -p
+     -B                  Below Other Windows  The desktop application after activation will have the option Always Below Other Windows. Cannot be used with -O; -O has priority
      -d                  Debug:               Turn Debug ON! This will print extensive developers information.
      -e ***************  Examples:            Command line examples for this Program.
      -F                  Fullscreen:          Start the application in fullscreen mode.
@@ -602,18 +605,18 @@ function main(){
                     # $Program_Killall -u "$USER" "$Special_Name" --quiet
 #                     $Program_Killall -9 -u "$USER" "$Special_Name" --quiet
 #                 fi
-                echo "you are here"
+                # echo "you are here, line: $LINENO"
                 filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep)
                 printf "1 catch this: %s\n" "$filterThis"
                 filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep | awk '{print $2}')
                 IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
                 if [ -n "$filterThis" ]; then
                     for Filter in "${array[@]}"; do
-                        printf "2 catch this: %s\n" "$Filter"
+                        [ "$DEBUG" -eq 1 ] && printf "2 Catch this: Filter: %s line: %i\n" "$Filter" "$LINENO"
                         kill "$Filter"
                     done
                 else
-                    printf "Nothing Found\n"
+                    [ "$DEBUG" -eq 1 ] && printf "Nothing Found line: %i\n" "$LINENO"
                 fi
 #                 $Program_Killall -9 -u "$USER" "$Special_Name" --quiet
 #                 $Program_Killall -9 -u "$USER" "$Special_Name2" --quiet
@@ -688,7 +691,8 @@ while getopts "a:BdeFhHklnoOp:s:S:vY" options; do #Get the command line options
             PROGRAM="${OPTARG}" # Set $PROGRAM to specified value.
             Default=0 # The DEFAULT program is NOT being used
             ;;
-        s) # Special Name if -p and kill name is different
+        s) # Special Name if -p and kill name is different or -p is more than just the name of the program
+            # for -p "/path/to/program/PROGRAMS_NAME" then use -s "PROGRAMS_NAME"
             Special_Name="${OPTARG}" # This will be the name to kill
             Activate_Special_Name=1
             ;;
