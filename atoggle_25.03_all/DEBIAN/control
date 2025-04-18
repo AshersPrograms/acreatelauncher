@@ -2,7 +2,7 @@ Package: atoggle
 Version: 25.03
 Architecture: all
 Priority: optional
-Installed-Size: 68
+Installed-Size: 72
 Depends: wmctrl
 Maintainer: Ashers Programs <ashersprograms@gmail.com>
 Description: This program gives you the ability to toggle applications plus.

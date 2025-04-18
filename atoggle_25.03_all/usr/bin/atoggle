@@ -451,7 +451,7 @@ function main(){
     [ "$DEBUG" -eq 1 ] && printf "function main line: %i\n" "$LINENO"
     local RESULTS=0
     if [ "$Activate_Special_Name" -eq 1 ]; then
-        [ "$DEBUG" -eq 1 ] && printf "Activate_Special_Name: 1 line: %i" "$LINENO"
+        [ "$DEBUG" -eq 1 ] && printf "Activate_Special_Name: 1 line: %i\n" "$LINENO"
         RESULTS=$($Program_Ps -aux | $Program_Grep "$Special_Name" | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
         RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$Special_Name") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     else
@@ -497,10 +497,16 @@ function main(){
             else
                 [ "$DEBUG" -eq 1 ] && printf "This is where most programs will be started from line: %i\n" "$LINENO"
                 if [ "$Activate_Arguments" -eq 1 ]; then
-                    [ "$DEBUG" -eq 1 ] && printf "Running the Program %s %s line: %i" "${PROGRAM}" "${Arguments}" "$LINENO"
-                    $PROGRAM "$Arguments" 2>/dev/null &
+                    [ "$DEBUG" -eq 1 ] && printf "Running the Program %s %s line: %i\n" "${PROGRAM}" "${Arguments}" "$LINENO"
+                    
+                    # if the line $Arguments does NOT have a " double quote in the statement
+#                     ${PROGRAM} "${Arguments}" 2>/dev/null &
+                    
+                    # if the line $Arguments contains a double quote (")
+                    $(${PROGRAM} ${Arguments} 2>/dev/null &)
+                    
                 else
-                    [ "$DEBUG" -eq 1 ] && printf "Running the Program %s line: %i" "${PROGRAM}" "$LINENO"
+                    [ "$DEBUG" -eq 1 ] && printf "Running the Program %s line: %i\n" "${PROGRAM}" "$LINENO"
                     $PROGRAM 2>/dev/null &
                 fi
                 if [ "$ALWAYSONTOP" -eq 1 ] || [ "$START_BELOW_OTHERS" -eq 1 ] || [ "$START_FULLSCREEN" -eq 1 ] || [ "$START_HIDDEN" -eq 1 ]; then
@@ -605,9 +611,11 @@ function main(){
                     # $Program_Killall -u "$USER" "$Special_Name" --quiet
 #                     $Program_Killall -9 -u "$USER" "$Special_Name" --quiet
 #                 fi
-                # echo "you are here, line: $LINENO"
+                [ "$DEBUG" -eq 1 ] && printf "You are here line: %i\n" "$LINENO"
+                # pgrep did NOT work in this instance for me.
                 filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep)
                 printf "1 catch this: %s\n" "$filterThis"
+                # pgrep did NOT work in this instance for me.
                 filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep | awk '{print $2}')
                 IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
                 if [ -n "$filterThis" ]; then
@@ -653,6 +661,7 @@ while getopts "a:BdeFhHklnoOp:s:S:vY" options; do #Get the command line options
             ;;
         a) # Post Arguments
             Arguments="${OPTARG}"
+            [ "$DEBUG" -eq 1 ] && printf "Arguments: %s line: %i\n" "$Arguments" "$LINENO"
             Activate_Arguments=1
             ;;
         B) # Always Below Other Windows
