@@ -1,12 +1,1 @@
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=A Create Desktop Launcher
-Comment=Creates a Launcher with many abilities
-Exec=acreatelauncher
-Icon=acreatelauncher
-Path=
-Terminal=false
-StartupNotify=false
-Categories=Settings;
-Keywords=Settings;Create;Launcher;Asher;
+../ashersprograms/acreatelauncher/applications/acreatelauncher.desktop
