@@ -25,8 +25,16 @@
 # Additional_Notes: Updates Version to 25.01 
 # Additional_Notes: Version 25.02 upgrades the kill section to now kill yad programs using -s "yad" and -S "Title Bar Name"
 # Additional_Notes: Version 25.03 Updates all packaging needs and concentrations on production release.
-# Version: 25.03
-VERSION="25.03"
+# Additional_Notes: Version 25.10 October 2025 by Asher Simcha
+# Additional_Notes: Version 25.10 Updating and correcting DEBUGGING output
+# Additional_Notes: Version 25.10 Corrected code that would hang the program and ALWAYSONTOP, and etc would not work now that works add and additional &
+# Additional_Notes: Version 25.10 Updated the Examples with more examples and updated the help 
+# Additional_Notes: Version 25.10 added function DisplayProgramsRunning the -D option: for easy access to the names of the programs running easy for -S options
+# Additional_Notes: Version 25.10 removed functions Start_Sticky, Start_Fullscreen, Start_Hidden, Always_Below_Other_Windows, Always_On_Top replaced by DisplayProgramsRunning
+# Additional_Notes: Version 25.10 
+# 
+# Version: 25.10
+VERSION="25.10"
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -47,6 +55,7 @@ VERSION="25.03"
 # Last_Modified: 12-26-2024
 # Last_Modified: 01-04-2025
 # Last_Modified: 03-21-2025
+# Last_Modified: 10-16-2025
 # Last_Modified: 
 # Source: 
 # Additional_Sources: 
@@ -119,7 +128,7 @@ PROGRAM=conky
 Company_Name="ashersprograms.com"
 Company_Name_Proper="Ashers Programs.com"
 PROGRAMS_NAME="atoggle"
-Programs_Name_Proper="Ashers Toggle"
+Programs_Name_Proper="A Toggle"
 Website_Location="https://$Company_Name/?program=atoggle"
 
 # reasons for variableizing all programs
@@ -158,8 +167,28 @@ START_FULLSCREEN=0
 START_HIDDEN=0
 START_BELOW_OTHERS=0
 START_STICKY=0
+SPECIALWINDOWPLACEMENT_PAUSE="0.25" # This is the pause in between each wmctrl given so the system can catch up.
+
+# EXIT CODES
+# 0 Normal exit
+# 1 Trouble with command line arguments
+# 2 The program could no be found suggesting that the USER searches for the title and use the -S option.
+
 
 # START OF FUNCTIONS
+function DisplayProgramsRunning(){
+    [ "$DEBUG" -eq 1 ] && printf "function DisplayProgramsRunning line: %i\n" "$LINENO"
+    DisplayStarLine
+    DisplayStarLine
+    printf "Here is a list of names of programs currently running if the name is there,\n"
+    printf "then just use the -S option for any special names:\n"
+    printf "Here is the output of all names currently running\n"
+    DisplayStarLine
+    DisplayStarLine
+    printf "\n"
+    $Program_Wmctrl -l | $Program_Awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}'
+    printf "\n"
+}
 function normalize() { # no output because the output is the function.
     printf "%s\n" "$1" | $Program_Tr '[:upper:]' '[:lower:]' | $Program_Tr -d "[:punct:]" | $Program_Tr -d ' '
 }
@@ -203,38 +232,37 @@ function GetWindowID(){
         printf ""
     fi
 }
-function Start_Sticky(){
+function SpecialWindowPlacements(){
     local WindowId
+    local output
     WindowId="$1"
-    $Program_Wmctrl -i -r "$WindowId" -b add,sticky
-}
-function Start_Fullscreen(){
-    # here is the issue what about multiple outputs......
-    # each command must be given on separate lines.
-    local WindowId
-    WindowId="$1"
-    $Program_Wmctrl -i -r "$WindowId" -b add,maximized_vert,maximized_horz
-}
-function Start_Hidden(){
-    local WindowId
-    WindowId="$1"
-    $Program_Wmctrl -i -r "$WindowId" -b add,hidden
-}
-function Always_Below_Other_Windows(){
-    local WindowId
-    WindowId="$1"
-    $Program_Wmctrl -i -r "$WindowId" -b add,below
-}
-function Always_On_Top(){
-    local WindowId
-    WindowId="$1"
-    $Program_Wmctrl -i -r "$WindowId" -b add,above
+    
+    if [ "$START_FULLSCREEN" -eq 1 ]; then 
+        $Program_Wmctrl -i -r "$WindowId" -b add,maximized_vert,maximized_horz
+        sleep "$SPECIALWINDOWPLACEMENT_PAUSE"
+    fi
+    if [ "$START_STICKY" -eq 1 ]; then 
+        $Program_Wmctrl -i -r "$WindowId" -b add,sticky
+        sleep "$SPECIALWINDOWPLACEMENT_PAUSE"
+    fi
+    if [ "$ALWAYSONTOP" -eq 1 ]; then 
+        $Program_Wmctrl -i -r "$WindowId" -b add,above
+        sleep "$SPECIALWINDOWPLACEMENT_PAUSE"
+    fi
+    if [ "$START_BELOW_OTHERS" -eq 1 ]; then  
+        $Program_Wmctrl -i -r "$WindowId" -b add,below
+        sleep "$SPECIALWINDOWPLACEMENT_PAUSE"
+    fi
+    if [ "$START_HIDDEN" -eq 1 ]; then 
+        $Program_Wmctrl -i -r "$WindowId" -b add,hidden
+        sleep "$SPECIALWINDOWPLACEMENT_PAUSE"
+    fi
 }
 function exit_abnormal(){  # Function: Exit with error.
     [ "$DEBUG" -eq 1 ] && printf "function exit_abnormal line: %i\n" "$LINENO"
     Abnorman_Exit=1
     Help
-    exit 2
+    exit "$Abnorman_Exit"
 }
 function launch_conky(){
     [ "$DEBUG" -eq 1 ] && printf "function launch_conky line: %i\n" "$LINENO"
@@ -302,10 +330,10 @@ function Examples(){
     # Toggle a desktop application named asherstint
     %s -p asherstint
     
-    # Start a desktop application Only, run only one instance of the program:
+    # Start a desktop application Only, run only one instance of the program; instead of toggling.
     %s -n -p mx-tools
     
-    # Start a desktop application Only, Always On top. ***
+    # Start a desktop application Only, Always On top. *** run only one instance of the program; instead of toggling.
     %s -n -O -p mx-tools
     
     # Start a Program Only(only one instance), Always On top, Special Name. ***
@@ -341,17 +369,41 @@ function Examples(){
     # Other combinations: Start below, and sticky to all desktops
     %s -B -Y -p asherstint
     
+    # Other combinations: Start Above others, sticky to all desktops, and Start Hidden
+    %s -d -B -Y -H -p \"elnisig\" -a \"/home/asher/Games/\" -S \"Elnisig Game Hub\"
+    ### The Way I came up with the -S options was to:
+    ### 
+    ### Run the Program while the program is on run the command in a terminal
+    %s -D
+    ### 
+    ### This will display a list of Currently running application running on your
+    ### desktop. Choose the line that is the program you want atoggle to control
+    ### 
+    
     # Kill the program if it's running
     %s -kp synergy
     
     # Toggle a program with post arguments:
     This will toggle the program, flatpak
-    %s -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/media/asher/5.0 TB Seagate/games/AshersBest/NBA Jam.bin' @@ \"
+    %s -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/home/USER_NAME/Games/YourFavoriteGame.bin' @@ \"
     
     # Toggle a program with Special Name: this will toggle the program 'ashersmediacenter'
-    %s -p \"/home/asher/ProgramDocuments/ashersmediacenter/ashersmediacenter\" -s \"ashersmediacenter\"
+    %s -p \"/home/USER_NAME/bin/ashersmediacenter\" -s \"ashersmediacenter\"
     
-     # Start a Program Only: with, special name and post arguments; This will only start the program 
+    # Start a Program for toggle with special arguments
+    %s -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
+    
+    # Start a Program for toggle with special arguments and
+    # -n Run only one instance of the program; instead of toggling. 
+    %s -n -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
+    
+    # Start a Program for toggle with special arguments and
+    # -n Run only one instance of the program; instead of toggling.
+    # And Show Above Others.
+    %s -O -n -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
+    
+    # Start a Program Only: with, special name and post arguments; This will only start the program 
+    # -n Run only one instance of the program; instead of toggling.
     %s -n -p \"/usr/bin/flatpak\" -a \"run --branch=stable --arch=x86_64 --command=pcsx2-qt net.pcsx2.PCSX2\"
     
     # To Start Up Debugging type
@@ -366,13 +418,30 @@ function Examples(){
     ***     the terminal screen. Use the -S option with 
     ***     the correct name corresponding to the 
     ***     program window name
-    *** This may also accure but the program get it wrong you
+    *** This may also occur but the program gets it wrong. You
     ***     can use the command wmctrl -l to get a list of 
     ***     program names to use with the -S options
     ***     please always use double quotes if the name has
     ***     space in it.
-    \n" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
+    # When the program is already running type
+    # This will give you a list of running programs choose the one that is your running program and exit
+    %s -D
+    ***     If there is any confusion between the 
+    ***     -s and the -S options just use both at the
+    ***     same time. for example
+    ***     %s -O -p \"/usr/bin/Keypad_report.sh\" -a \"-R\" -s \"Keypad Report\" -S \"Keypad Report\"
+    ***     
+    ***     %s -p \"/usr/bin/examples\" -s \"yad\" -a \"-Y\" -s \"Examples\" -S \"Examples\"
+    ***     
     
+    ***     All window placement values are:
+    ***     -B Start Below All Windows
+    ***     -F Start Fullscreen
+    ***     -H Start Hidden
+    ***     -O Start Above All Windows
+    ***     -Y Sticky on all Desktops
+    ***     
+    " "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
     Created_By
 }
 function Help(){
@@ -383,23 +452,24 @@ function Help(){
      
      Syntax: %s [-d|e|h|k|l|n|o|O|p[ProgramsName]|s[SpecialName]|v|Y]
      options:
-     -a <Post Arguments> Arguments:           Post arguments for the desktop application being specified, must be used with option -p
-     -B                  Below Other Windows  The desktop application after activation will have the option Always Below Other Windows. Cannot be used with -O; -O has priority
-     -d                  Debug:               Turn Debug ON! This will print extensive developers information.
-     -e ***************  Examples:            Command line examples for this Program.
-     -F                  Fullscreen:          Start the application in fullscreen mode.
-     -k                  Kill:                Turn off the program if it is running.
-     -h                  Help:                Print this Help page.
-     -H                  Hidden:              Start the application in hidden mode.
-     -l                  License:             Print the license notification.
-     -n                  No Kill:             Do not kill the program only start it up, with no repeat.
-     -o                  Original Authors:    Print a list of authors that created this program.
-     -O                  Always On Top:       The program after activation will have the option Always On Top Activated. Cannot be used with -B; -O has priority
-     -p <ProgramsName>   Program:             Specify the program you want to toggle
-     -s <SpecialName>    Special Name:        What program to turn off, must be used with option -p
-     -S <SpecialName>    Special Name:        What is the name of the program to always be on top if different than the -p option, must be uses with option -B|-F|-H|-O
-     -v                  Version:             Print software version and exit.
-     -Y                  Sticky               Start the application with sticky to all desktops
+     -a <Post Arguments> Arguments:              Post arguments for the desktop application being specified, must be used with option -p
+     -B                  Below Other Windows     The desktop application after activation will have the option Always Below Other Windows. Cannot be used with -O; -O has priority
+     -d                  Debug:                  Turn Debug ON! This will print extensive developers information.
+     -D                  Active Program Display  A display name of programs running.
+     -e ***************  Examples:               Command line examples for this Program.
+     -F                  Fullscreen:             Start the application in fullscreen mode.
+     -k                  Kill:                   Turn off the program if it is running.
+     -h                  Help:                   Print this Help page.
+     -H                  Hidden:                 Start the application in hidden mode.
+     -l                  License:                Print the license notification.
+     -n                  No Kill:                Do not kill the program only start it up, with no repeat.
+     -o                  Original Authors:       Print a list of authors that created this program.
+     -O                  Always On Top:          The program after activation will have the option Always On Top Activated. Cannot be used with -B; -O has priority
+     -p <ProgramsName>   Program:                Specify the program you want to toggle
+     -s <SpecialName>    Special Name:           What program to turn off, must be used with option -p
+     -S <SpecialName>    Special Name:           What is the name of the program to always be on top if different than the -p option, must be uses with option -B|-F|-H|-O
+     -v                  Version:                Print software version and exit.
+     -Y                  Sticky                  Start the application with sticky to all desktops
      
      EXTRA_NOTE: For more help check out: %s -e
      
@@ -441,21 +511,23 @@ function Original_Authors(){
 }
 function Created_By(){
     [ "$DEBUG" -eq 1 ] && printf "function created_by line: %i\n" "$LINENO"
-    printf "This file is currently being developed by:
-Ashers Simcha %s
-    
+    printf "This program is currently being developed by:
+Ashers Simcha @ %s
 For more information about this program go to:
 %s\n" "$Company_Name_Proper" "$Website_Location"
 }
 function main(){
     [ "$DEBUG" -eq 1 ] && printf "function main line: %i\n" "$LINENO"
-    local RESULTS=0
+    local WindowId
+    local RESULTS
+    local RESULTS2
+    RESULTS=0
     if [ "$Activate_Special_Name" -eq 1 ]; then
         [ "$DEBUG" -eq 1 ] && printf "Activate_Special_Name: 1 line: %i\n" "$LINENO"
         RESULTS=$($Program_Ps -aux | $Program_Grep "$Special_Name" | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
         RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$Special_Name") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     else
-        [ "$DEBUG" -eq 1 ] && printf "Activate_Special_Name: 0 line: %i" "$LINENO"
+        [ "$DEBUG" -eq 1 ] && printf "Activate_Special_Name: 0 line: %i\n" "$LINENO"
         RESULTS=$($Program_Ps -aux | $Program_Grep $PROGRAM | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
         RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$PROGRAM") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     fi
@@ -477,9 +549,12 @@ function main(){
         printf "NUMBER2:  %i line: %i\n" "$NUMBER2" "$LINENO"
     fi
     RESULTS=$((RESULTS + RESULTS2)) # Adds the two results.
+    
+    
+    
     if [ "$RESULTS" -eq 0 ]; then # if both results both returned 0 then run the program.
         if [ "$KILL" -eq 0 ]; then
-            [ "$DEBUG" -eq 1 ] && printf "Starting the Program: %s\n" "$PROGRAM"
+            [ "$DEBUG" -eq 1 ] && printf "Starting the Program: %s line: %i\n" "$PROGRAM" "$LINENO"
             if [ "$Default" -eq 1 ]; then # DEFAULT program needs more adjusting
                 if $Program_Grep -q "conky -c" "$HOME/.conky/conky-startup.sh" 2>/dev/null; then
                     launch_conky
@@ -497,40 +572,40 @@ function main(){
             else
                 [ "$DEBUG" -eq 1 ] && printf "This is where most programs will be started from line: %i\n" "$LINENO"
                 if [ "$Activate_Arguments" -eq 1 ]; then
-                    [ "$DEBUG" -eq 1 ] && printf "Running the Program %s %s line: %i\n" "${PROGRAM}" "${Arguments}" "$LINENO"
-                    
-                    # if the line $Arguments does NOT have a " double quote in the statement
-#                     ${PROGRAM} "${Arguments}" 2>/dev/null &
-                    
-                    # if the line $Arguments contains a double quote (")
-                    $(${PROGRAM} ${Arguments} 2>/dev/null &)
+                    [ "$DEBUG" -eq 1 ] && printf "Running the Program: %s %s line: %i\n" "${PROGRAM}" "${Arguments}" "$LINENO"
+#                     This needed Additional adjusting the program would get stuck here using Elnisig so an additional & was added at the end
+#                     to release this program so it could continue with ALWAYSONTOP or Bellow, fullscreen, and  hidden functions
+#                     may be this was a hidden error that held the program open till it was closed 
+#                     Changed line by Asher Simcha 10-16-2025
+                    $(${PROGRAM} "${Arguments}" 2>/dev/null &) &
                     
                 else
                     [ "$DEBUG" -eq 1 ] && printf "Running the Program %s line: %i\n" "${PROGRAM}" "$LINENO"
                     $PROGRAM 2>/dev/null &
                 fi
-                if [ "$ALWAYSONTOP" -eq 1 ] || [ "$START_BELOW_OTHERS" -eq 1 ] || [ "$START_FULLSCREEN" -eq 1 ] || [ "$START_HIDDEN" -eq 1 ]; then
+                if [ "$ALWAYSONTOP" -eq 1 ] || [ "$START_BELOW_OTHERS" -eq 1 ] || [ "$START_FULLSCREEN" -eq 1 ] || [ "$START_HIDDEN" -eq 1 ] || [ "$START_STICKY" -eq 1 ]; then # added start Sticky so the WindowId works now...
                     if [ $Always_On_Top_Special_Name -eq 1 ]; then
                         [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program special parameters: %s line: %i\n" "$Special_Name" "$LINENO"
                         ProgramOnTop="$Special_Name"
                     else
-                        [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program: %s\n" "$PROGRAM"
+                        [ "$DEBUG" -eq 1 ] && printf "activating Always_On_Top program: %s line: %i\n" "$PROGRAM" "$LINENO"
                         ProgramOnTop="$PROGRAM"
                     fi
                     $Program_Sleep 2 # Allows the program to start up, and be seen by wmctrl
                     WindowId=$(GetWindowID "$ProgramOnTop")
                     if [ -n "$WindowId" ]; then
-                        [ "$DEBUG" -eq 1 ] && printf "Window is Found line: %i\n" "$LINENO"
+                        [ "$DEBUG" -eq 1 ] && printf "Program was Found line: %i\n" "$LINENO"
                         # If the window is found, set it to be always on top 
-                        [ "$DEBUG" -eq 1 ] && printf "WindowId: %s\n" "$WindowId"
+                        [ "$DEBUG" -eq 1 ] && printf "WindowId: %s line: %i\n" "$WindowId" "$LINENO"
+                        
                     else
-                        [ "$DEBUG" -eq 1 ] && printf "Window is NOT found line: %s\n" "$LINENO"
+                        [ "$DEBUG" -eq 1 ] && printf "Program is NOT found the following paragraph will display. line: %s\n" "$LINENO"
                         printf "%s \n" "$PROGRAMS_NAME"
-                        printf "Did not find the program %s\n" "$PROGRAMS_NAME" "$ProgramOnTop"
+                        printf "Did not find the program %s, %s\n" "$PROGRAMS_NAME" "$ProgramOnTop"
                         printf "you have special options here: with the -n 'ProgramName' -S \"This Special Name\"\n"
                         printf "\n"
-                        printf "Here is a list of names of programs currently running if the name is there\n"
-                        printf "the just use the -S option for any special names:\n"
+                        printf "Here is a list of names of programs currently running if the name is there,\n"
+                        printf "then just use the -S option for any special names:\n"
                         printf "Here is the output of all names currently running\n"
                         printf "\n"
                         $Program_Wmctrl -l | $Program_Awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}'
@@ -538,20 +613,7 @@ function main(){
                         exit 2;
                     fi
                 fi
-                if [ "$ALWAYSONTOP" -eq 1 ]; then # start Above others
-                    Always_On_Top "$WindowId"
-                elif [ "$START_BELOW_OTHERS" -eq 1 ]; then # start Bellow others
-                    Always_Below_Other_Windows "$WindowId"
-                fi
-                if [ "$START_FULLSCREEN" -eq 1 ]; then # Start Fullscreen
-                    Start_Fullscreen "$WindowId"
-                fi
-                if [ "$START_HIDDEN" -eq 1 ]; then # start Hidden
-                    Start_Hidden "$WindowId"
-                fi
-                if [ "$START_STICKY" -eq 1 ]; then
-                    Start_Hidden "$WindowId"
-                fi
+                SpecialWindowPlacements "$WindowId"
                 exit 0;
             fi
         fi
@@ -611,16 +673,16 @@ function main(){
                     # $Program_Killall -u "$USER" "$Special_Name" --quiet
 #                     $Program_Killall -9 -u "$USER" "$Special_Name" --quiet
 #                 fi
-                [ "$DEBUG" -eq 1 ] && printf "You are here line: %i\n" "$LINENO"
+                [ "$DEBUG" -eq 1 ] && printf "You are here in the kill zone line: %i\n" "$LINENO"
                 # pgrep did NOT work in this instance for me.
                 filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep)
-                printf "1 catch this: %s\n" "$filterThis"
+                [ "$DEBUG" -eq 1 ] && printf "1 catch this filter this: %s line: \n" "$filterThis" "$LINENO"
                 # pgrep did NOT work in this instance for me.
                 filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep | awk '{print $2}')
                 IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
                 if [ -n "$filterThis" ]; then
                     for Filter in "${array[@]}"; do
-                        [ "$DEBUG" -eq 1 ] && printf "2 Catch this: Filter: %s line: %i\n" "$Filter" "$LINENO"
+                        [ "$DEBUG" -eq 1 ] && printf "2 Catch this: Kill Filter: %s line: %i\n" "$Filter" "$LINENO"
                         kill "$Filter"
                     done
                 else
@@ -630,7 +692,6 @@ function main(){
 #                 $Program_Killall -9 -u "$USER" "$Special_Name2" --quiet
             else
                 [ "$DEBUG" -eq 1 ] && printf "Normal Name kill: %s line: %i\n" "$PROGRAM" "$LINENO"
-                
                 $Program_Killall -9 -u "$USER" $PROGRAM --quiet
             fi
         else
@@ -650,10 +711,11 @@ function main(){
         exit 1; # this will now give a proper exit code the program was turned off.
     fi
 }
+
 # END OF FUNCTIONS
 
 # PROGRAM STARTS HERE
-while getopts "a:BdeFhHklnoOp:s:S:vY" options; do #Get the command line options
+while getopts "a:BdDeFhHklnoOp:s:S:vY" options; do #Get the command line options
     case "${options}" in
         d) # Turn Debug On # Put Debug first 
             Debugging;
@@ -666,6 +728,10 @@ while getopts "a:BdeFhHklnoOp:s:S:vY" options; do #Get the command line options
             ;;
         B) # Always Below Other Windows
             START_BELOW_OTHERS=1
+            ;;
+        D) # Display Name of Programs Running
+            DisplayProgramsRunning
+            exit 0
             ;;
         e) # Display Examples
             Examples;
