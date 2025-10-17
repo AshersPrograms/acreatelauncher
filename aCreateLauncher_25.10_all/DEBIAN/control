@@ -1,0 +1,9 @@
+Package: aCreateLancher
+Version: 25.10
+Architecture: all
+Priority: optional
+Installed-Size: 
+Depends: libqt5widgets5, yad
+Maintainer: Ashers Programs <ashersprograms@gmail.com>
+Description: Next Step Desktop Launcher includes toggle, no kill, and always kill,  Start on top, bottom, fullscreen, and sticky.
+
