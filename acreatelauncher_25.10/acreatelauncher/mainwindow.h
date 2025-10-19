@@ -15,7 +15,27 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+private slots:
+    void on_checkBox_toggle_clicked(bool checked);
+
+    void on_checkBox_One_Instance_clicked(bool checked);
+
+    void on_checkBox_Turn_Off_clicked(bool checked);
+
+    void on_checkBox_OnTop_clicked(bool checked);
+
+    void on_checkBox_BelowOthers_clicked(bool checked);
+
+    void on_checkBox_Minimized_clicked(bool checked);
+
+    void on_checkBox_fullscreen_clicked(bool checked);
+
+    void on_pushButton_clicked();
+
 private:
     Ui::MainWindow *ui;
+
+    QString Program_Atoggle="/usr/bin/atoggle";
+
 };
 #endif // MAINWINDOW_H
