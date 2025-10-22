@@ -121,7 +121,7 @@ VERSION="25.10"
 ### This will only start the program but make sure only one instance of the program is running.
 
 DEBUG=0 # NO turn DEBUG off. This can be changed in CLI options
-# DEBUG=1 # Yes turn DEBUG on
+DEBUG=1 # Yes turn DEBUG on
 
 PROGRAM=conky
 
