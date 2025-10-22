@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QDebug>
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -30,7 +31,9 @@ private slots:
 
     void on_checkBox_fullscreen_clicked(bool checked);
 
-    void on_pushButton_clicked();
+    void on_checkBox_sticky_clicked(bool checked);
+
+    void on_pushButton_Create_clicked();
 
 private:
     Ui::MainWindow *ui;
