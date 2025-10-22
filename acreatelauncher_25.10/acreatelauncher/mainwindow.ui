@@ -318,8 +318,8 @@
      <property name="geometry">
       <rect>
        <x>0</x>
-       <y>25</y>
-       <width>215</width>
+       <y>27</y>
+       <width>221</width>
        <height>29</height>
       </rect>
      </property>
@@ -331,7 +331,7 @@
      <property name="geometry">
       <rect>
        <x>0</x>
-       <y>60</y>
+       <y>58</y>
        <width>155</width>
        <height>29</height>
       </rect>
@@ -406,6 +406,68 @@
      <string> Options:</string>
     </property>
    </widget>
+   <widget class="QCheckBox" name="checkBox_yad_interface">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>277</y>
+      <width>171</width>
+      <height>29</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Is a yad interface</string>
+    </property>
+   </widget>
+   <widget class="QGroupBox" name="groupBox_yad_test">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>310</y>
+      <width>331</width>
+      <height>80</height>
+     </rect>
+    </property>
+    <property name="title">
+     <string/>
+    </property>
+    <widget class="QLineEdit" name="lineEdit_yad_Title_Name">
+     <property name="geometry">
+      <rect>
+       <x>100</x>
+       <y>50</y>
+       <width>211</width>
+       <height>30</height>
+      </rect>
+     </property>
+    </widget>
+    <widget class="QLabel" name="label_yad_Title_Name">
+     <property name="geometry">
+      <rect>
+       <x>0</x>
+       <y>50</y>
+       <width>101</width>
+       <height>24</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>Titles Name</string>
+     </property>
+    </widget>
+    <widget class="QPushButton" name="pushButton_yad_Test">
+     <property name="geometry">
+      <rect>
+       <x>50</x>
+       <y>10</y>
+       <width>110</width>
+       <height>32</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>Run Test</string>
+     </property>
+    </widget>
+   </widget>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
@@ -419,6 +481,30 @@
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
+ <tabstops>
+  <tabstop>lineEdit_ProperName</tabstop>
+  <tabstop>lineEdit_Comment</tabstop>
+  <tabstop>lineEdit_Command</tabstop>
+  <tabstop>pushButton_Find_Command</tabstop>
+  <tabstop>lineEdit_Working_Directory</tabstop>
+  <tabstop>pushButton_Find_Working_Directory</tabstop>
+  <tabstop>lineEdit_Icons_Location</tabstop>
+  <tabstop>pushButton_Find_Icons_Location</tabstop>
+  <tabstop>checkBox_Use_Startup_Notification</tabstop>
+  <tabstop>checkBox_Run_In_Terminal</tabstop>
+  <tabstop>checkBox_toggle</tabstop>
+  <tabstop>checkBox_One_Instance</tabstop>
+  <tabstop>checkBox_Turn_Off</tabstop>
+  <tabstop>checkBox_OnTop</tabstop>
+  <tabstop>checkBox_BelowOthers</tabstop>
+  <tabstop>checkBox_Minimized</tabstop>
+  <tabstop>checkBox_fullscreen</tabstop>
+  <tabstop>checkBox_sticky</tabstop>
+  <tabstop>pushButton_Create</tabstop>
+  <tabstop>pushButton_Quit</tabstop>
+  <tabstop>pushButton_About</tabstop>
+  <tabstop>pushButton_Help</tabstop>
+ </tabstops>
  <resources/>
  <connections>
   <connection>

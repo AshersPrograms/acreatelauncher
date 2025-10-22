@@ -81,6 +81,21 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="mainwindow.ui" line="419"/>
+        <source>Is a yad interface</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="mainwindow.ui" line="454"/>
+        <source>Titles Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="mainwindow.ui" line="467"/>
+        <source>Run Test</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="mainwindow.ui" line="278"/>
         <source>Help</source>
         <translation type="unfinished"></translation>

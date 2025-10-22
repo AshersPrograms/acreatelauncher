@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QDebug>
+#include <QMessageBox>
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -34,6 +35,8 @@ private slots:
     void on_checkBox_sticky_clicked(bool checked);
 
     void on_pushButton_Create_clicked();
+
+    void on_checkBox_yad_interface_clicked(bool checked);
 
 private:
     Ui::MainWindow *ui;
