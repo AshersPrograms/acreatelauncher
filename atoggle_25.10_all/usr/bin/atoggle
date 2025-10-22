@@ -194,6 +194,8 @@ INVALID_OPTION=0 # Error: Invalid option(s)
 ERROR_ARG=0 # Error: -%s requires an argument
 ERROR_UNKNOWN=0 # Unknown option
 
+NORMAL_MODE=0 # when options Toggle, 1 instance, and turn Off was NOT selected.
+              # meaning that the program will be activated EVERY TIME the program is activated
 # EXIT CODES
 # 0 Normal exit
 # 1 Trouble with command line arguments
@@ -367,14 +369,17 @@ function Examples(){
     # Start a desktop application Only, Always On top. *** run only one instance of the program; instead of toggling.
     %s -n -O -p mx-tools
     
-    # Start a Program Only(only one instance), Always On top, Special Name. ***
-    %s -n -O -p asherstint -S \"Ashers Tint\" 
+    # Start a Program Only(only one instance), Always On top, Special Title Name. ***
+    %s -n -O -p asherstint -s \"Ashers Tint\" 
+    
+    # Start Normally Activating the program every time.
+    %s -N -O -p /usr/bin/asherstint
     
     # Toggle a Program, Always On top. ***
     %s -O -p mx-tools
     
-    # Toggle a Program, Always On top, Special Name. ***
-    %s -O -p asherstint -S \"Ashers Tint\"
+    # Toggle a Program, Always On top, Special Title Name. ***
+    %s -O -p asherstint -s \"Ashers Tint\"
     
     # Toggle a Program, Below Others
     %s -B -p asherstint
@@ -400,15 +405,23 @@ function Examples(){
     # Other combinations: Start below, and sticky to all desktops
     %s -B -Y -p asherstint
     
-    # Other combinations: Start Above others, sticky to all desktops, and Start Hidden
+    # Other combinations: 
+    ***     All window placement values are:
+    ***     -B Start Below All Windows
+    ***     -F Start Fullscreen
+    ***     -H Start Hidden
+    ***     -O Start Above All Windows
+    ***     -Y Sticky on all Desktops
+
     %s -d -B -Y -H -p \"elnisig\" -a \"/home/asher/Games/\" -S \"Elnisig Game Hub\"
     ### The Way I came up with the -S options was to:
     ### 
-    ### Run the Program while the program is on run the command in a terminal
+    ### Run the application and while the program is active. in a terminal 
+    ### type in the command
     %s -D
     ### 
-    ### This will display a list of Currently running application running on your
-    ### desktop. Choose the line that is the program you want atoggle to control
+    ### This will display a list of Currently running desktop applications
+    ### Choose the line that is the program you want atoggle to control
     ### 
     
     # Kill the program if it's running
@@ -418,11 +431,18 @@ function Examples(){
     This will toggle the program, flatpak
     %s -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/home/USER_NAME/Games/YourFavoriteGame.bin' @@ \"
     
-    # Toggle a program with Special Name: this will toggle the program 'ashersmediacenter'
+    # Toggle a program with Special Title Name: 
+    #     this will toggle the program 'ashersmediacenter'
     %s -p \"/home/USER_NAME/bin/ashersmediacenter\" -s \"ashersmediacenter\"
     
     # Start a Program for toggle with special arguments
     %s -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
+    
+    # Start a Programs for toggling with special arguments when
+    # the arguments are short and easy.
+    %s -p \"examples -y\"
+    
+    # But it is general accepted to use the -a option 
     
     # Start a Program for toggle with special arguments and
     # -n Run only one instance of the program; instead of toggling. 
@@ -437,32 +457,27 @@ function Examples(){
     # -n Run only one instance of the program; instead of toggling.
     %s -n -p \"/usr/bin/flatpak\" -a \"run --branch=stable --arch=x86_64 --command=pcsx2-qt net.pcsx2.PCSX2\"
     
-    # To Start Up Debugging type
-    # This is NOT recommended using these options in a program, 
-    #   these options are here for Developers ONLY
-    %s -d
-    %s -dnp mx-tools
-    %s -dp synergy
+
     
     *** If the program does not find -p option, then a list of 
-    ***     currently running programs will be displayed to
-    ***     the terminal screen. Use the -S option with 
+    ***     currently running applications will be displayed to
+    ***     the terminal screen. Use the -s option with 
     ***     the correct name corresponding to the 
     ***     program window name
     *** This may also occur but the program gets it wrong. You
-    ***     can use the command wmctrl -l to get a list of 
-    ***     program names to use with the -S options
-    ***     please always use double quotes if the name has
-    ***     space in it.
-    # When the program is already running type
-    # This will give you a list of running programs choose the one that is your running program and exit
-    %s -D
-    ***     If there is any confusion between the 
-    ***     -s and the -S options just use both at the
-    ***     same time. for example
-    ***     %s -O -p \"/usr/bin/Keypad_report.sh\" -a \"-R\" -s \"Keypad Report\" -S \"Keypad Report\"
+    ***     can use the command %s -D to get a list of active
+    ***     desktop applications names, to use with the -s options
     ***     
-    ***     %s -p \"/usr/bin/examples\" -s \"yad\" -a \"-Y\" -s \"Examples\" -S \"Examples\"
+    ***     Always use double quotes if the name has spaces in it.
+    ***     
+    # When the application is already running type
+    %s -D
+    # This will give you a list of running desktop applications 
+    # choose the one that is: your running application.
+    ***     -S is Legacy and only -s should be used
+    ***     %s -O -p \"/usr/bin/Keypad_report.sh\" -a \"-R\" -s \"Keypad Report\"
+    ***     
+    ***     %s -p \"/usr/bin/examples\" -s \"yad\" -a \"-Y\" -s \"Examples\"
     ***     
     
     ***     All window placement values are:
@@ -471,8 +486,17 @@ function Examples(){
     ***     -H Start Hidden
     ***     -O Start Above All Windows
     ***     -Y Sticky on all Desktops
-    ***     
-    " "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
+    ***  
+    # To Start Up Debugging type
+    # This is NOT recommended using these options in a program, 
+    #   these options are here for Developers ONLY
+    #   The -d (Debugging Option) can be used with any option,
+    #   to watch how the program is running.
+    #   There is extensive debugging output.
+    %s -d
+    %s -dnp mx-tools
+    %s -dp synergy
+    " "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
     Created_By
 }
 function Help(){
@@ -481,7 +505,7 @@ function Help(){
     DisplayHeader
      printf "Description of the script functions are:
      
-     Syntax: %s [-d|e|h|k|l|n|o|O|p[ProgramsName]|s[SpecialName]|v|Y]
+     Syntax: %s [-d|e|h|k|l|n|N|o|O|p[ProgramsName]|s[SpecialName]|v|Y]
      options:
      -a <Post Arguments> Arguments:              Post arguments for the desktop application being specified, must be used with option -p
      -B                  Below Other Windows     The desktop application after activation will have the option Always Below Other Windows. Cannot be used with -O; -O has priority
@@ -494,6 +518,7 @@ function Help(){
      -H                  Hidden:                 Start the application in hidden mode.
      -l                  License:                Print the license notification.
      -n                  No Kill:                Do not kill the program only start it up, with no repeat.
+     -N                  Normal Mode:            Always start the Application. Multiple windows may be activated.
      -o                  Original Authors:       Print a list of authors that created this program.
      -O                  Always On Top:          The program after activation will have the option Always On Top Activated. Cannot be used with -B; -O has priority
      -p <ProgramsName>   Program:                Specify the program you want to toggle
@@ -709,10 +734,11 @@ function main(){
         printf "RESULTS3: %i line: %i\n" "$RESULTS3" "$LINENO"
         printf "RESULTS4: %i line: %i\n" "$RESULTS4" "$LINENO"
         printf "NUMBER2:  %i line: %i\n" "$NUMBER2" "$LINENO"
-#         echo "exiting line: $LINENO"
-#         exit 
     fi
     RESULTS=$((RESULTS + RESULTS2 + RESULTS3 + RESULTS4)) # Adds the two results.
+    if [ "$NORMAL_MODE" -eq 1 ]; then # NORMAL_MODE is active ALWAYS ACTIVE the programs
+        RESULTS=0
+    fi
     if [ "$RESULTS" -eq 0 ] || [ "$RESULTS" -lt 0 ]; then # if both results both returned 0 then run the program.
         if [ "$KILL" -eq 0 ]; then
             [ "$DEBUG" -eq 1 ] && printf "Starting the Program: %s line: %i\n" "$PROGRAM" "$LINENO"
@@ -854,7 +880,7 @@ function main(){
 # END OF FUNCTIONS
 
 # PROGRAM STARTS HERE
-while getopts "a:BdDeFhHklnoOp:s:S:vY" options; do #Get the command line options
+while getopts "a:BdDeFhHklnNoOp:s:S:vY" options; do #Get the command line options
     case "${options}" in
         d) # Turn Debug On # Put Debug first 
             DEBUG=1
@@ -900,6 +926,10 @@ while getopts "a:BdDeFhHklnoOp:s:S:vY" options; do #Get the command line options
         n) # Do not kill the program only start it up
             [ "$DEBUG" -eq 1 ] && printf "No Kill Active\n";
             NoKill=1
+            ;;
+        N) # Normal MODE
+            [ "$DEBUG" -eq 1 ] && printf "Normal Mode Active\n";
+            NORMAL_MODE=1
             ;;
         o) # Display Original Authors
             [ "$DEBUG" -eq 1 ] && printf "Display Original Authors line: %i\n" "$LINENO"
