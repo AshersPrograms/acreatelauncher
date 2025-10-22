@@ -375,35 +375,50 @@ function Examples(){
     # Start Normally Activating the program every time.
     %s -N -O -p /usr/bin/asherstint
     
-    # Toggle a Program, Always On top. ***
-    %s -O -p mx-tools
+    # Only one Instance, Always On top. ***
+    %s -O -n -p \"mx-tools\"
     
     # Toggle a Program, Always On top, Special Title Name. ***
-    %s -O -p asherstint -s \"Ashers Tint\"
+    %s -O -p \"asherstint\" -s \"Ashers Tint\"
     
     # Toggle a Program, Below Others
-    %s -B -p asherstint
+    %s -B -p \"asherstint\"
     
     # Toggle a program, start hidden:
-    %s -H -p asherstint
+    %s -H -p \"asherstint\"
     
     # Toggle a program, start full screen:
-    %s -F -p asherstint
+    %s -F -p \"asherstint\"
     
     # Toggle a program, with Sticky to all desktops
-    %s -Y -p asherstint
+    %s -Y -p \"asherstint\"
     
     # You can also do combinations: On top, full screen
-    %s -O -F -p asherstint
+    %s -O -F -p \"asherstint\"
     
     # Other combinations: Start hidden and below other windows
-    %s -H -B -p asherstint
+    %s -H -B -p \"asherstint\"
     
     # Other combinations: Start above others, and sticky to all desktops
-    %s -O -Y -p asherstint
+    %s -O -Y -p \"asherstint\"
     
     # Other combinations: Start below, and sticky to all desktops
-    %s -B -Y -p asherstint
+    %s -B -Y -p \"asherstint\"
+    
+    # Start a Program Always, and Above Windows
+    %s -O -N -p \"asherstint\"
+    * This may only make the first active application, Above Windows
+    
+    # You can also use long formats like
+    %s -O -p \"/home/YOURDIR/THISPATH/asherstint\"
+    
+    # If the Programs Title is different from it's activation name use
+    # the -s option such as:
+    %s -O -p \"/home/YOURDIR/THISPATH/asherstint\" -s \"Special Titled Name\"
+    *** To get title info active the program and run 
+    %s -D
+    *** This will display a list of running desktop applications choose the 
+    *** desired Application and use that for the -s option
     
     # Other combinations: 
     ***     All window placement values are:
@@ -411,8 +426,10 @@ function Examples(){
     ***     -F Start Fullscreen
     ***     -H Start Hidden
     ***     -O Start Above All Windows
-    ***     -Y Sticky on all Desktops
-
+    ***     -Y Sticky (on all Desktops)
+    
+    
+    
     %s -d -B -Y -H -p \"elnisig\" -a \"/home/asher/Games/\" -S \"Elnisig Game Hub\"
     ### The Way I came up with the -S options was to:
     ### 
@@ -496,7 +513,7 @@ function Examples(){
     %s -d
     %s -dnp mx-tools
     %s -dp synergy
-    " "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
+    " "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
     Created_By
 }
 function Help(){
