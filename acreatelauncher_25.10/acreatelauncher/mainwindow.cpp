@@ -94,6 +94,7 @@ void MainWindow::on_checkBox_yad_interface_clicked(bool checked)
 
 void MainWindow::on_pushButton_Create_clicked()
 {
+    // QString Program_Atoggle="/usr/bin/atoggle" # Global variable
     QString ProperName = ui->lineEdit_ProperName->text();
     QString Command = ui->lineEdit_Command->text();
     QString Comment = ui->lineEdit_Comment->text();
@@ -101,15 +102,18 @@ void MainWindow::on_pushButton_Create_clicked()
     QString IconsLocation = ui->lineEdit_Icons_Location->text();
     QString Yad_title;
     QString title;
+    QString NameOfFile;
     bool UseStartNotification=0;
     bool RunInTerminal=0;
     bool UseToggle=false;
     bool UseWindowPlacements=false;
     QString output;
+    QString DesktopIconOutput;
+    QString filepath;
+    QString DesktopLocation;
 
-
-    // QString Program_Atoggle="/usr/bin/atoggle" # Global variable
     QString AtoggleOutput = Program_Atoggle + " ";
+
     // if(ui->radioButton_map2monitor_1->isChecked()) Map2Monitor = 0;
     if(ui->checkBox_Use_Startup_Notification->isChecked()) UseStartNotification=1;
     if(ui->checkBox_Run_In_Terminal->isChecked()) RunInTerminal=1;
@@ -181,6 +185,10 @@ void MainWindow::on_pushButton_Create_clicked()
     output+="NOW SHOWING A DESKTOP ENTRY:\n";
     output+="\n";
 
+
+    NameOfFile = ProperName + ".desktop";
+    output+="Name of File: " + NameOfFile + "\n";
+
     qDebug() << "ProperName: " << ProperName;
     qDebug() << "Command: " << Command;
     qDebug() << "Comment: " << Comment;
@@ -190,7 +198,7 @@ void MainWindow::on_pushButton_Create_clicked()
     qDebug() << "RunInTerminal: " << RunInTerminal;
     qDebug() << "AtoggleOutput is: " << AtoggleOutput;
 
-    QString DesktopIconOutput;
+
     DesktopIconOutput+="[Desktop Entry]\nVersion=1.0\nType=Application\n";
     DesktopIconOutput+="Name=" + ProperName + "\n";
     DesktopIconOutput+="Comment=" + Comment + "\n";
@@ -210,17 +218,55 @@ void MainWindow::on_pushButton_Create_clicked()
     }
     title="Basic output";
     output+=DesktopIconOutput;
+    output+="When you click OK the Desktop Icon will be created";
     QMessageBox::information(this, title, output);
 
+    DesktopLocation="/home/asher/Desktop";
+    filepath = DesktopLocation + "/" + NameOfFile;
+    QFile file(filepath);
+    if(!file.open(QFile::WriteOnly | QFile::Text)){
+        QMessageBox::warning(this, "File did NOT Open", "The File: "+filepath+" did NOT open.");
+        return;
+    }
+    QTextStream out(&file);
+    //QString text = DesktopIconOutput->toPlainText(DesktopIconOutput);
+    out << DesktopIconOutput;
+    file.flush();
+    file.close();
+}
 //    DesktopIconOutput = DesktopIconOutput + " &";
 //    system(DesktopIconOutput.toLocal8Bit());
 
 //system(AtoggleOutput.toLocal8Bit());
 
+//void MainWindow::on_actionOpen_triggered()
+//{
+//    QString filename = QFileDialog::getOpenFileName(this, "Open the File");
+//    QFile file(filename);
+//    filepath = filename;
+//    if(!file.open(QFile::ReadOnly | QFile::Text)){
+//        QMessageBox::warning(this, "File NOT Open", "The File: "+filename+" did NOT open.");
+//        return;
+//    }
+//    QTextStream in(&file);
+//    QString text = in.readAll();
+//    ui->textEdit->setText(text);
+//    file.close();
+//}
 
+//void MainWindow::on_actionSave_triggered()
+//{
 
-}
-
-
+//    QFile file(filepath);
+//    if(!file.open(QFile::WriteOnly | QFile::Text)){
+//        QMessageBox::warning(this, "File did NOT Open", "The File: "+filepath+" did NOT open.");
+//        return;
+//    }
+//    QTextStream out(&file);
+//    QString text = ui->textEdit->toPlainText();
+//    out << text;
+//    file.flush();
+//    file.close();
+//}
 
 
