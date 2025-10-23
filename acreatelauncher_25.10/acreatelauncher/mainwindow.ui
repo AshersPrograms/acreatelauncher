@@ -416,7 +416,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Is a yad interface</string>
+     <string>Applications Title</string>
     </property>
    </widget>
    <widget class="QGroupBox" name="groupBox_yad_test">

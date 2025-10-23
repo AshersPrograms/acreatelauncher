@@ -41,7 +41,7 @@ private slots:
 private:
     Ui::MainWindow *ui;
 
-    QString Program_Atoggle="/usr/bin/atoggle";
+    QString Program_Atoggle="atoggle";
 
 };
 #endif // MAINWINDOW_H

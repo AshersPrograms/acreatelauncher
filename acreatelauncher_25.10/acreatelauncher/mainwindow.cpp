@@ -48,9 +48,6 @@ void MainWindow::on_checkBox_OnTop_clicked(bool checked)
     if(checked){
         ui->checkBox_BelowOthers->setChecked(false);
         ui->checkBox_Turn_Off->setChecked(false);
-        if (!ui->checkBox_toggle->isChecked() && !ui->checkBox_One_Instance->isChecked()){
-            ui->checkBox_toggle->setChecked(true);
-        }
     }
 }
 
@@ -59,9 +56,7 @@ void MainWindow::on_checkBox_BelowOthers_clicked(bool checked)
     if(checked){
         ui->checkBox_OnTop->setChecked(false);
         ui->checkBox_Turn_Off->setChecked(false);
-        if (!ui->checkBox_toggle->isChecked() && !ui->checkBox_One_Instance->isChecked()){
-            ui->checkBox_toggle->setChecked(true);
-        }    }
+    }
 }
 
 void MainWindow::on_checkBox_Minimized_clicked(bool checked)
@@ -69,9 +64,6 @@ void MainWindow::on_checkBox_Minimized_clicked(bool checked)
     if(checked){
         ui->checkBox_fullscreen->setChecked(false);
         ui->checkBox_Turn_Off->setChecked(false);
-        if (!ui->checkBox_toggle->isChecked() && !ui->checkBox_One_Instance->isChecked()){
-            ui->checkBox_toggle->setChecked(true);
-        }
     }
 }
 
@@ -80,9 +72,6 @@ void MainWindow::on_checkBox_fullscreen_clicked(bool checked)
     if(checked){
         ui->checkBox_Minimized->setChecked(false);
         ui->checkBox_Turn_Off->setChecked(false);
-        if (!ui->checkBox_toggle->isChecked() && !ui->checkBox_One_Instance->isChecked()){
-            ui->checkBox_toggle->setChecked(true);
-        }
     }
 }
 
@@ -90,9 +79,6 @@ void MainWindow::on_checkBox_sticky_clicked(bool checked)
 {
     if(checked){
         ui->checkBox_Turn_Off->setChecked(false);
-        if (!ui->checkBox_toggle->isChecked() && !ui->checkBox_One_Instance->isChecked()){
-            ui->checkBox_toggle->setChecked(true);
-        }
     }
 }
 
@@ -113,9 +99,14 @@ void MainWindow::on_pushButton_Create_clicked()
     QString Comment = ui->lineEdit_Comment->text();
     QString WorkingDirectory = ui->lineEdit_Working_Directory->text();
     QString IconsLocation = ui->lineEdit_Icons_Location->text();
+    QString Yad_title;
+    QString title;
     bool UseStartNotification=0;
     bool RunInTerminal=0;
     bool UseToggle=false;
+    bool UseWindowPlacements=false;
+    QString output;
+
 
     // QString Program_Atoggle="/usr/bin/atoggle" # Global variable
     QString AtoggleOutput = Program_Atoggle + " ";
@@ -127,21 +118,25 @@ void MainWindow::on_pushButton_Create_clicked()
     // the atoggle stuff you need.
     if(ui->checkBox_OnTop->isChecked()){
         AtoggleOutput += "-O ";
+        UseWindowPlacements=true;
     }
     if(ui->checkBox_BelowOthers->isChecked()){
         AtoggleOutput += "-B ";
+        UseWindowPlacements=true;
     }
     if(ui->checkBox_Minimized->isChecked()){
         AtoggleOutput += "-H ";
+        UseWindowPlacements=true;
     }
     if(ui->checkBox_fullscreen->isChecked()){
         AtoggleOutput += "-F ";
+        UseWindowPlacements=true;
     }
     if(ui->checkBox_sticky->isChecked()){
         AtoggleOutput += "-Y ";
+        UseWindowPlacements=true;
     }
     if(ui->checkBox_toggle->isChecked()){ // this is normal and
-        AtoggleOutput += "";
         UseToggle = true;
     }
     if(ui->checkBox_One_Instance->isChecked()){
@@ -152,35 +147,20 @@ void MainWindow::on_pushButton_Create_clicked()
         AtoggleOutput += "-k ";
         UseToggle = true;
     }
-//    QString Yad_Output;
-    AtoggleOutput+="-p \"" + Command + "\"";
-
-    // OK now the yad section
-    QString Yad_title;
-    Yad_title = ui->lineEdit_yad_Title_Name->text();
-    if(Yad_title != NULL && ui->checkBox_yad_interface->isChecked()){
-        if(UseToggle){
-//            Yad_Output = "-S ";
-            AtoggleOutput += "-S \"" + Yad_title + "\"";
-        }else{
+    if (UseToggle || UseWindowPlacements){
+        if(!UseToggle && UseWindowPlacements){
+            AtoggleOutput+="-N ";
+        }
+        AtoggleOutput+="-p \"" + Command + "\" ";
+        // OK now the yad section
+        Yad_title = ui->lineEdit_yad_Title_Name->text();
+        if(Yad_title != NULL && ui->checkBox_yad_interface->isChecked()){
             AtoggleOutput += "-s \"" + Yad_title + "\"";
         }
+    }else{
+        AtoggleOutput = Command;
     }
-
-    //    AtoggleOutput = AtoggleOutput + " &";
-
-    qDebug() << "ProperName: " << ProperName;
-    qDebug() << "Command: " << Command;
-    qDebug() << "Comment: " << Comment;
-    qDebug() << "WorkingDirectory: " << WorkingDirectory;
-    qDebug() << "IconsLocation: " << IconsLocation;
-    qDebug() << "UseStartNotification: " << UseStartNotification;
-    qDebug() << "RunInTerminal: " << RunInTerminal;
-    qDebug() << "AtoggleOutput is: " << AtoggleOutput;
-
-    //system(AtoggleOutput.toLocal8Bit());
-    QString title="Basic output\n";
-    QString output="ProperName: " + ProperName + "\n";
+    output="ProperName: " + ProperName + "\n";
     output+="Command: " + Command + "\n";
     output+="Comment: " + Comment + "\n";
     output+="WorkingDirectory: " + WorkingDirectory + "\n";
@@ -201,39 +181,41 @@ void MainWindow::on_pushButton_Create_clicked()
     output+="NOW SHOWING A DESKTOP ENTRY:\n";
     output+="\n";
 
+    qDebug() << "ProperName: " << ProperName;
+    qDebug() << "Command: " << Command;
+    qDebug() << "Comment: " << Comment;
+    qDebug() << "WorkingDirectory: " << WorkingDirectory;
+    qDebug() << "IconsLocation: " << IconsLocation;
+    qDebug() << "UseStartNotification: " << UseStartNotification;
+    qDebug() << "RunInTerminal: " << RunInTerminal;
+    qDebug() << "AtoggleOutput is: " << AtoggleOutput;
 
-
-    QString output1;
-    output1+="[Desktop Entry]\nVersion=1.0\nType=Application\n";
-    output1+="Name=" + ProperName + "\n";
-    output1+="Comment=" + Comment + "\n";
-
-
-    output1+="Exec=" + AtoggleOutput + "\n";
-
-
-    output1+="Icon=" + IconsLocation + "\n";
-    output1+="Path=" + WorkingDirectory + "\n";
+    QString DesktopIconOutput;
+    DesktopIconOutput+="[Desktop Entry]\nVersion=1.0\nType=Application\n";
+    DesktopIconOutput+="Name=" + ProperName + "\n";
+    DesktopIconOutput+="Comment=" + Comment + "\n";
+    DesktopIconOutput+="Exec=" + AtoggleOutput + "\n";
+    DesktopIconOutput+="Icon=" + IconsLocation + "\n";
+    DesktopIconOutput+="Path=" + WorkingDirectory + "\n";
     if(RunInTerminal){
-        output1+="Terminal=true\n";
+        DesktopIconOutput+="Terminal=true\n";
     }else{
-        output1+="Terminal=false\n";
+        DesktopIconOutput+="Terminal=false\n";
     }
 
     if(UseStartNotification){
-        output1+="StartupNotify=true\n";
+        DesktopIconOutput+="StartupNotify=true\n";
     }else{
-        output1+="StartupNotify=false\n";
+        DesktopIconOutput+="StartupNotify=false\n";
     }
-
-
-    output+=output1;
+    title="Basic output";
+    output+=DesktopIconOutput;
     QMessageBox::information(this, title, output);
 
-//    output1 = output1 + " &";
-//    system(output1.toLocal8Bit());
+//    DesktopIconOutput = DesktopIconOutput + " &";
+//    system(DesktopIconOutput.toLocal8Bit());
 
-
+//system(AtoggleOutput.toLocal8Bit());
 
 
 

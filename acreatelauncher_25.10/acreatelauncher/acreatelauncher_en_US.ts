@@ -82,7 +82,7 @@
     </message>
     <message>
         <location filename="mainwindow.ui" line="419"/>
-        <source>Is a yad interface</source>
+        <source>Applications Title</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
