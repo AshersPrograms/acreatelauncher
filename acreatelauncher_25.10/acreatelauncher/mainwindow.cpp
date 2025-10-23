@@ -5,7 +5,6 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
-
     ui->setupUi(this);
     ui->groupBox_yad_test->setVisible(false);
 }
@@ -14,7 +13,6 @@ MainWindow::~MainWindow()
 {
     delete ui;
 }
-
 
 void MainWindow::on_checkBox_toggle_clicked(bool checked)
 {
@@ -98,6 +96,16 @@ void MainWindow::on_checkBox_sticky_clicked(bool checked)
     }
 }
 
+void MainWindow::on_checkBox_yad_interface_clicked(bool checked)
+{
+    // groupBox_yad_test
+    if(checked){
+        ui->groupBox_yad_test->setVisible(true);
+    }else{
+        ui->groupBox_yad_test->setVisible(false);
+    }
+}
+
 void MainWindow::on_pushButton_Create_clicked()
 {
     QString ProperName = ui->lineEdit_ProperName->text();
@@ -107,7 +115,7 @@ void MainWindow::on_pushButton_Create_clicked()
     QString IconsLocation = ui->lineEdit_Icons_Location->text();
     bool UseStartNotification=0;
     bool RunInTerminal=0;
-    bool UseToggle=0;
+    bool UseToggle=false;
 
     // QString Program_Atoggle="/usr/bin/atoggle" # Global variable
     QString AtoggleOutput = Program_Atoggle + " ";
@@ -134,19 +142,31 @@ void MainWindow::on_pushButton_Create_clicked()
     }
     if(ui->checkBox_toggle->isChecked()){ // this is normal and
         AtoggleOutput += "";
-        UseToggle = 1;
+        UseToggle = true;
     }
     if(ui->checkBox_One_Instance->isChecked()){
         AtoggleOutput += "-n ";
-        UseToggle = 1;
+        UseToggle = true;
     }
     if(ui->checkBox_Turn_Off->isChecked()){
         AtoggleOutput += "-k ";
-        UseToggle = 1;
+        UseToggle = true;
+    }
+//    QString Yad_Output;
+    AtoggleOutput+="-p \"" + Command + "\"";
+
+    // OK now the yad section
+    QString Yad_title;
+    Yad_title = ui->lineEdit_yad_Title_Name->text();
+    if(Yad_title != NULL && ui->checkBox_yad_interface->isChecked()){
+        if(UseToggle){
+//            Yad_Output = "-S ";
+            AtoggleOutput += "-S \"" + Yad_title + "\"";
+        }else{
+            AtoggleOutput += "-s \"" + Yad_title + "\"";
+        }
     }
 
-
-    AtoggleOutput+="-p \"" + Command + "\"";
     //    AtoggleOutput = AtoggleOutput + " &";
 
     qDebug() << "ProperName: " << ProperName;
@@ -221,12 +241,4 @@ void MainWindow::on_pushButton_Create_clicked()
 
 
 
-void MainWindow::on_checkBox_yad_interface_clicked(bool checked)
-{
-    // groupBox_yad_test
-    if(checked){
-        ui->groupBox_yad_test->setVisible(true);
-    }else{
-        ui->groupBox_yad_test->setVisible(false);
-    }
-}
+
