@@ -37,8 +37,8 @@ VERSION="25.10"
 # Embed_YouTube: 
 # Website_For_Video: 
 # Start_Time: 
-# Parent_File: 
-# Sibling_File: 
+# Parent_File: atoggle (The engine for application manipulation)
+# Sibling_File: acreatelauncher (ELF Version)
 # Sibling_File: 
 # Child_File: 
 # Child_File: 
@@ -61,11 +61,31 @@ ProgramsName="acreatelauncher.sh"
 ProgramsNameProper="A Create Launcher"
 ProgramsNameShort="acreatelauncher"
 ProgramsFolder="acreatelauncher"
- 
 URL_LINK="https://www.$CompanyName.com"
-
+DESKTOP_LOCATION="$HOME/Desktop"
 IconLocation="/usr/share/icons/$ProgramsNameShort.png"
 Application_Yad="/usr/bin/yad"
+Program_Atoggle="atoggle"
+SHOW_EXAMPLES=0 # Show Examples section
+SHOW_HELP=0 # Show Help
+SHOW_LICENSE=0 # Show License
+FAULT=0
+
+PROPER_NAME="" # Gloval Name
+COMMENT="" # Global Comment
+COMMAND="" # Global Command
+WORKING_DIR="" # Global Working directory
+ICON_LOCATION="" # Global Icon location
+START_ON_TOP="FALSE" # Global Start on top
+START_BELOW_OTHERS="FALSE" # Global start below other windows
+START_HIDDEN="FALSE" # Global start Hidden
+START_FULLSCREEN="FALSE" # Global start Full screen
+START_STICKY="FALSE" # Global Sticky to all desktops
+RUN_IN_TERMINAL="FALSE" # Global Run in terminal
+USE_START_UP_NOTIFICATION="FALSE" # Global use start up notification
+TOGGLE="FALSE" # Global Toggle the program
+ONE_INSTANCE="FALSE" # Global only one instance
+TURN_OFF="FALSE" # Global turn off
 
 function HelpDesktop(){
   [ "$DEBUG" -eq 1 ] && printf "function HelpDesktop line: %i\n" "$LINENO"
@@ -191,47 +211,163 @@ function License(){
     printf "Copyright 2025 %s %s\n" "$Creator" "$CompanyNameProper"
     printf "%s\n" "$URL_LINK"
 }
+function SaveToDesktop(){
+    local yad_results
+    yad_results="$1"
+    
+#     IFS='|' read -r \
+#     ProperName Comment Command WorkingDir IconLocation \
+#     StartNotification RunInTerminal Toggle OneInstance TurnOff \
+#     OnTop BelowOthers Hidden FullScreen Sticky <<< "$yad_results"
+    
+    IFS='|' read -r \
+    PROPER_NAME COMMENT COMMAND WORKING_DIR ICON_LOCATION \
+    USE_START_UP_NOTIFICATION RUN_IN_TERMINAL TOGGLE ONE_INSTANCE TURN_OFF \
+    START_ON_TOP START_BELOW_OTHERS START_HIDDEN START_FULLSCREEN START_STICKY <<< "$yad_results"
+    if [ "$DEBUG" -eq 1 ]; then
+        printf "%b\n" "yad_results: $yad_results line: $LINENO"
+        printf "PROPER_NAME: %s line: %i\n" "$PROPER_NAME" "$LINENO"
+        printf "COMMENT: %s line: %i\n" "$COMMENT" "$LINENO"
+        printf "COMMAND: %s line: %i\n" "$COMMAND" "$LINENO"
+        printf "WORKING_DIR: %s line: %i\n" "$WORKING_DIR" "$LINENO"
+        printf "ICON_LOCATION: %s line: %i\n" "$ICON_LOCATION" "$LINENO"
+        
+        printf "USE_START_UP_NOTIFICATION: %s line: %i\n" "$USE_START_UP_NOTIFICATION" "$LINENO"
+        printf "RUN_IN_TERMINAL: %s line: %i\n" "$RUN_IN_TERMINAL" "$LINENO"
+        printf "TOGGLE: %s line: %i\n" "$TOGGLE" "$LINENO"
+        printf "ONE_INSTANCE: %s line: %i\n" "$ONE_INSTANCE" "$LINENO"
+        printf "TURN_OFF: %s line: %i\n" "$TURN_OFF" "$LINENO"
+        
+        printf "START_ON_TOP: %s line: %i\n" "$START_ON_TOP" "$LINENO"
+        printf "START_BELOW_OTHERS: %s line: %i\n" "$START_BELOW_OTHERS" "$LINENO"
+        printf "START_HIDDEN: %s line: %i\n" "$START_HIDDEN" "$LINENO"
+        printf "START_FULLSCREEN: %s line: %i\n" "$START_FULLSCREEN" "$LINENO"
+        printf "START_STICKY: %s line: %i\n" "$START_STICKY" "$LINENO"
+    fi
+    local output
+    local outfile
+    local TOGGLE_ACTIVE
+    local PLACEMENTS
+    local AToggleOutput
+    TOGGLE_ACTIVE=0
+    PLACEMENTS=0
+    if [ -n "$PROPER_NAME" ]; then # if name is NOT empty.
+        outfile="$DESKTOP_LOCATION/$PROPER_NAME.desktop"
+        AToggleOutput="$Program_Atoggle "
+        if [ "$TOGGLE" == "TRUE" ]; then
+            TOGGLE_ACTIVE=1
+        fi
+        if [ "$ONE_INSTANCE" == "TRUE" ]; then
+            AToggleOutput+="-n "
+            TOGGLE_ACTIVE=1
+        fi
+        if [ "$TURN_OFF" == "TRUE" ]; then
+            AToggleOutput+="-k "
+            TOGGLE_ACTIVE=1
+        fi
+        if [ "$TOGGLE_ACTIVE" -eq 0 ]; then
+            AToggleOutput+="-N "
+
+        fi
+        if [ "$START_ON_TOP" == "TRUE" ]; then
+            AToggleOutput+="-O "
+            PLACEMENTS=1
+        fi
+        if [ "$START_BELOW_OTHERS" == "TRUE" ]; then
+            AToggleOutput+="-B "
+            PLACEMENTS=1
+        fi
+        if [ "$START_HIDDEN" == "TRUE" ]; then
+            AToggleOutput+="-H "
+            PLACEMENTS=1
+        fi
+        if [ "$START_FULLSCREEN" == "TRUE" ]; then
+            AToggleOutput+="-F "
+            PLACEMENTS=1
+        fi
+        if [ "$START_STICKY" == "TRUE" ]; then
+            AToggleOutput+="-Y "
+            PLACEMENTS=1
+        fi
+        if [ "$TOGGLE_ACTIVE" -eq 0 ] && [ "$PLACEMENTS" -eq 0 ] ; then
+            AToggleOutput="$COMMAND"
+        else
+            AToggleOutput+="-p \"$COMMAND\" "
+        fi
+
+        echo "AToggleOutput: $AToggleOutput"
+        
+        # OK now lets create the output
+        output="[Desktop Entry]\n"
+        output+="Version=1.0\n"
+        output+="Type=Application\n"
+        output+="Name=$PROPER_NAME\n"
+        output+="COMMENT=$COMMENT\n"
+        output+="Exec=$AToggleOutput\n"
+        output+="Icon=$ICON_LOCATION\n"
+        output+="Path=$WORKING_DIR\n"
+        if [ "$RUN_IN_TERMINAL" == "TRUE" ]; then
+            output+="Terminal=true\n"
+        else
+            output+="Terminal=false\n"
+        fi
+        if [ "$USE_START_UP_NOTIFICATION" == "TRUE" ]; then
+            output+="StartupNotify=true\n"
+        else
+            output+="StartupNotify=false\n"
+        fi
+        printf "%b\n" "****************** line: $LINENO"
+        printf "%s\n" "$output"
+        printf "%b" "$output" > "${outfile}"
+        main
+        echo "exiting now. line: $LINENO"
+        exit
+    else # if name is empty go back to main
+        main
+    fi
+}
 function main(){
     [ "$DEBUG" -eq 1 ] && printf "function main line: %i\n" "$LINENO"
     local yad_results
     local results
     local text_output
-    
-    text_output="A Create Launcher is a new way to create a launcher with many options\n
-    *** if the programs is in your executable path then just use the name of the path. Otherwise
-    *** if you use full path then use the option -s or -S
-    
-    **** if the location of the icon is either /usr/share/icons or /usr/share/pixmaps just use the name with NO extentions
-    **** for example /usr/share/icons/acreatelauncher.png would be 'acreatelauncher'.
-    "
-    START_ON_TOP="FALSE"
-    START_BELOW_OTHERS="FALSE"
-    START_HIDDEN="FALSE"
-    START_FULLSCREEN="FALSE"
-    START_STICKY="FALSE"
-    RUN_IN_TERMINAL="FALSE"
-    USE_START_UP_NOTIFICATION="FALSE"
+    if [ "$FAULT" -eq 1 ]; then
+        Help
+        exit 0   
+    fi
+    if [ "$SHOW_HELP" -eq 1 ]; then
+        Help
+        exit 0   
+    fi
+    if [ "$SHOW_EXAMPLES" -eq 1 ]; then
+        Examples
+        exit 0
+    fi
+    if [ "$SHOW_LICENSE" -eq 1 ]; then
+        License
+        exit 0
+    fi
     yad_results=$($Application_Yad \
             --form \
             --window-icon="$IconLocation" \
             --title "$ProgramsNameProper" \
-            --width="700" \
+            --width="350" \
             --center \
-            --image=$IconLocation \
-            --text "$text_output"\
-            --field="Proper name of Application: " "" \
-            --field="Comment: " ""\
-            --field="Program to Start***:" ""\
-            --field="Command: " ""\
-            --field="Working Directory: " "" \
-            --field="Icons Location: ****" ""\
+            --field="Name: " "$PROPER_NAME" \
+            --field="COMMENT: " "$COMMENT"\
+            --field="Command: " "$COMMAND"\
+            --field="Working Directory: " "$WORKING_DIR" \
+            --field="Icon: " "$ICON_LOCATION"\
+            --field="Use startup notification:CHK" "$USE_START_UP_NOTIFICATION" \
+            --field="Run in Terminal:CHK" "$RUN_IN_TERMINAL" \
+            --field="Toggle:CHK" "$TOGGLE" \
+            --field="One Instance Only:CHK" "$ONE_INSTANCE" \
+            --field="Turn Off:CHK" "$TURN_OFF" \
             --field="Start: Always On Top:CHK" "$START_ON_TOP" \
             --field="Start: Always Below Other Windows:CHK" "$START_BELOW_OTHERS" \
             --field="Start: Minimized:CHK" "$START_HIDDEN" \
             --field="Start: Full Screen:CHK" "$START_FULLSCREEN" \
             --field="Start: Sticky, display on all Windows:CHK" "$START_STICKY" \
-            --field="Use startup notication:CHK" "$USE_START_UP_NOTIFICATION" \
-            --field="Run in Terminal:CHK" "$RUN_IN_TERMINAL" \
             --button="Help!gtk-help:3" \
             --button="Main Window!gtk-main:2" \
             --button="Close!gtk-close:1" \
@@ -240,7 +376,7 @@ function main(){
     results=$?
     case $results in
         0) # Save
-            echo "Save section yad_results: $yad_results"
+            SaveToDesktop "$yad_results"
             ;;
         1) # Quit
             exit 0
@@ -256,13 +392,10 @@ function main(){
             exit 1;
             ;;
     esac
-    
-    
     printf "This is the main part of the program\n"
 #     if [ -n "$EXAMPLE_INPUT" ]; then
 #         printf "EXAMPLE_INPUT was used: %s\n" "$EXAMPLE_INPUT"
 #     fi
-    
 }
 AmountOfParams=$#
 # while getopts "Dehi:l" option; do
@@ -272,24 +405,25 @@ while getopts "Dehl" option; do
         DEBUG=1
         ;;
     e) # examples
-        Examples
-        exit 0;;
+        SHOW_EXAMPLES=1
+        ;;
     h) # help
-        Help
-        exit 0;;
+        SHOW_HELP=1
+        ;;
     l) # license
-        License
-        exit 0;;
+        SHOW_LICENSE=1
+        ;;
 #     i) # keycode
 #         EXAMPLE_INPUT="${OPTARG}"
 #         ;;
     :) # If expected argument omitted:
-        [ $DEBUG -eq 1 ] && printf "Error: -%s requires an argument." "${OPTARG}"
-        Help
-        exit 1;;
+        printf "Error: -%s requires an argument." "${OPTARG}"
+        FAULT=1
+        ;;
     \?) # Invalid option
-        Help
-        exit 1;;
+        printf "Invalid Option."
+        FAULT=1
+        ;;
     esac
 done 
 # if [ "$AmountOfParams" -eq 0 ]; then
