@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>578</width>
-    <height>499</height>
+    <height>439</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -479,7 +479,6 @@
     </rect>
    </property>
   </widget>
-  <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <tabstops>
   <tabstop>lineEdit_ProperName</tabstop>
