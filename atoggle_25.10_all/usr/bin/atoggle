@@ -337,183 +337,168 @@ function Examples(){
     [ "$DEBUG" -eq 1 ] && printf "function Examples line: %i\n" "$LINENO"
     $Program_Clear
     DisplayHeader
-    printf "Syntax: %s [-a[Post Arguments]|d|e|g|h|k|n|o|p[ProgramsName]|s[SpecialName]|v]
-    
+    printf "%b\n" "Syntax: $PROGRAMS_NAME [-a[Post Arguments]|d|e|g|h|k|n|o|p[ProgramsName]|s[SpecialName]|v]
     # Displays this Example Section
-    %s -e
-    
+     # Displays this Example Section
+    $PROGRAMS_NAME -e
     # Display the Help file
-    %s -h
-    
+    $PROGRAMS_NAME -h
     # Display the License
-    %s -l
-    
+    $PROGRAMS_NAME -l
     # Display original authors list
-    %s -o
-    
+    $PROGRAMS_NAME -o
     # Display the Version information
-    %s -v
+    $PROGRAMS_NAME -v
     
     # Toggle Conky on and off (default with no parameters)
-    %s
+    $PROGRAMS_NAME
+    
+    ### Start a Program Always
+    $PROGRAMS_NAME -N -p \"asherstint\"
+
+    ### Toggle an application
+    $PROGRAMS_NAME -p \"asherstint\"
+    
+    ### Only One Instance
+    $PROGRAMS_NAME -n -p \"asherstint\"
+    
+    ### Kill the program if it's running
+    $PROGRAMS_NAME -kp \"synergy\"
     
     # Toggle a the program Synergy
-    %s -p synergy
+    $PROGRAMS_NAME -p \"synergy\"
     
     # Toggle a desktop application named asherstint
-    %s -p asherstint
+    $PROGRAMS_NAME -p \"asherstint\"
     
-    # Start a desktop application Only, run only one instance of the program; instead of toggling.
-    %s -n -p mx-tools
+    # Start a desktop application only, run only one instance of the program; instead of toggling.
+    $PROGRAMS_NAME -n -p \"mx-tools\"
     
     # Start a desktop application Only, Always On top. *** run only one instance of the program; instead of toggling.
-    %s -n -O -p mx-tools
+    $PROGRAMS_NAME -n -O -p \"mx-tools\"
+
+    # Long format Start a desktop application Only, Always On top. *** run only one instance of the program; instead of toggling.
+    $PROGRAMS_NAME -n -O -p \"/usr/bin/mx-tools\"
     
-    # Start a Program Only(only one instance), Always On top, Special Title Name. ***
-    %s -n -O -p asherstint -s \"Ashers Tint\" 
-    
-    # Start Normally Activating the program every time.
-    %s -N -O -p /usr/bin/asherstint
-    
+    # Start Normally Activating the program every time. **
+    $PROGRAMS_NAME -N -O -p \"/home/YOURDIR/bin/asherstint\" 
+    ** Any time that a program is in your ~/bin directory it will automatically become user wide executable
+    **  And you DON'T need to write the whole path out. 
+
     # Only one Instance, Always On top. ***
-    %s -O -n -p \"mx-tools\"
-    
-    # Toggle a Program, Always On top, Special Title Name. ***
-    %s -O -p \"asherstint\" -s \"Ashers Tint\"
+    $PROGRAMS_NAME -O -n -p \"mx-tools\"
     
     # Toggle a Program, Below Others
-    %s -B -p \"asherstint\"
+    $PROGRAMS_NAME -B -p \"asherstint\"
     
     # Toggle a program, start hidden:
-    %s -H -p \"asherstint\"
+    $PROGRAMS_NAME -H -p \"asherstint\"
     
     # Toggle a program, start full screen:
-    %s -F -p \"asherstint\"
+    $PROGRAMS_NAME -F -p \"asherstint\"
     
     # Toggle a program, with Sticky to all desktops
-    %s -Y -p \"asherstint\"
+    $PROGRAMS_NAME -Y -p \"asherstint\"
     
     # You can also do combinations: On top, full screen
-    %s -O -F -p \"asherstint\"
+    $PROGRAMS_NAME -O -F -p \"asherstint\"
     
-    # Other combinations: Start hidden and below other windows
-    %s -H -B -p \"asherstint\"
+    # Start hidden and below other windows
+    $PROGRAMS_NAME -H -B -p \"asherstint\"
     
-    # Other combinations: Start above others, and sticky to all desktops
-    %s -O -Y -p \"asherstint\"
+    # Start above others, and sticky to all desktops
+    $PROGRAMS_NAME -O -Y -p \"asherstint\"
     
-    # Other combinations: Start below, and sticky to all desktops
-    %s -B -Y -p \"asherstint\"
-    
-    # Start a Program Always, and Above Windows
-    %s -O -N -p \"asherstint\"
+    # Start below, and sticky to all desktops
+    $PROGRAMS_NAME -B -Y -p \"asherstint\"
+
     * This may only make the first active application, Above Windows
     
     # You can also use long formats like
-    %s -O -p \"/home/YOURDIR/THISPATH/asherstint\"
-    
-    # If the Programs Title is different from it's activation name use
-    # the -s option such as:
-    %s -O -p \"/home/YOURDIR/THISPATH/asherstint\" -s \"Special Titled Name\"
-    *** To get title info active the program and run 
-    %s -D
-    *** This will display a list of running desktop applications choose the 
-    *** desired Application and use that for the -s option
+    $PROGRAMS_NAME -O -p \"/home/YOURDIR/THISPATH/asherstint\"
     
     # Other combinations: 
-    ***     All window placement values are:
-    ***     -B Start Below All Windows
-    ***     -F Start Fullscreen
-    ***     -H Start Hidden
-    ***     -O Start Above All Windows
-    ***     -Y Sticky (on all Desktops)
+    ###     All window placement values are:
+    ###     -B Start Below All Windows
+    ###     -F Start Full Screen
+    ###     -H Start Hidden
+    ###     -O Start Above All Windows
+    ###     -Y Sticky (on all Desktops)
+
+    ### Some times the program does not seem to either toggle or
+    ###  Window Placements and or only one instance is NOT working.
+    ### Or If the Applications Title is different from it's activation name use
     
+    # To get Title information active the program and run **
+    $PROGRAMS_NAME -D
+    ** This will display a list of running desktop applications choose the 
+    ** desired name in the list, and include that in the -s option    
+
+    # If the Applications Title is different from it's activation name use
+    # the -s option such as:
+    $PROGRAMS_NAME -O -p \"/home/YOURDIR/THISPATH/asherstint\" -s \"Special Titled Name\"
     
+    # One Instance, Always on top, Applications location, Desktop Title Name
+    $PROGRAMS_NAME -n -O -p \"/home/USERS_NAME/Program/programtorun\"   
     
-    %s -d -B -Y -H -p \"elnisig\" -a \"/home/asher/Games/\" -S \"Elnisig Game Hub\"
-    ### The Way I came up with the -S options was to:
-    ### 
-    ### Run the application and while the program is active. in a terminal 
-    ### type in the command
-    %s -D
-    ### 
-    ### This will display a list of Currently running desktop applications
-    ### Choose the line that is the program you want atoggle to control
-    ### 
-    
-    # Kill the program if it's running
-    %s -kp synergy
+    # Debugging ON, Below, Sticky, Start Hidden, Applications location 
+    # augment(s) to pass are /home/asher/Games/, Special Use Title Name Game Hub
+    $PROGRAMS_NAME -d -B -Y -H -p \"elnisig\" -a \"/home/asher/Games/\"
     
     # Toggle a program with post arguments:
     This will toggle the program, flatpak
-    %s -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/home/USER_NAME/Games/YourFavoriteGame.bin' @@ \"
+    $PROGRAMS_NAME -p \"flatpak\" -a \"run --branch=stable --arch=x86_64 --command=Fusion --file-forwarding com.carpeludum.KegaFusion @@ '/home/USER_NAME/Games/YourFavoriteGame.bin' @@ \"
     
     # Toggle a program with Special Title Name: 
-    #     this will toggle the program 'ashersmediacenter'
-    %s -p \"/home/USER_NAME/bin/ashersmediacenter\" -s \"ashersmediacenter\"
-    
-    # Start a Program for toggle with special arguments
-    %s -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
+    #  this will toggle the program 'ashersmediacenter'
+    $PROGRAMS_NAME -p \"/home/USER_NAME/bin/ashersmediacenter\" -s \"ashersmediacenter\"
     
     # Start a Programs for toggling with special arguments when
     # the arguments are short and easy.
-    %s -p \"examples -y\"
+    $PROGRAMS_NAME -p \"examples -y\"
     
     # But it is general accepted to use the -a option 
+    # One instance, applications location, post arugments to be passed
+    $PROGRAMS_NAME -n -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
     
-    # Start a Program for toggle with special arguments and
-    # -n Run only one instance of the program; instead of toggling. 
-    %s -n -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
+    # On Top, one instance, applications location, post arguments to be passed
+    # to the application being activated
+    $PROGRAMS_NAME -O -n -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
     
-    # Start a Program for toggle with special arguments and
-    # -n Run only one instance of the program; instead of toggling.
-    # And Show Above Others.
-    %s -O -n -p \"elnisig\" -a \" /home/USER_NAME/Games/\"
-    
-    # Start a Program Only: with, special name and post arguments; This will only start the program 
-    # -n Run only one instance of the program; instead of toggling.
-    %s -n -p \"/usr/bin/flatpak\" -a \"run --branch=stable --arch=x86_64 --command=pcsx2-qt net.pcsx2.PCSX2\"
-    
+    # One instance, special name and post arguments; 
+    $PROGRAMS_NAME -n -p \"/usr/bin/flatpak\" -a \"run --branch=stable --arch=x86_64 --command=pcsx2-qt net.pcsx2.PCSX2\"
 
+    ### If the program does not find -p option, then a list of 
+    ###     currently running applications will be displayed to
+    ###     the terminal screen. Use the -s option with 
+    ###     the correct name corresponding to the 
+    ###     program window name
+    ### This may also occur because the program gets it wrong. You
+    ###     can use the command $PROGRAMS_NAME -D to get a list of active
+    ###     desktop applications names, to use with the -s option
+    ###     
+    ###     Always use double quotes if the name has spaces in it.
+    ###     
+    # When the application is already running type **
+    $PROGRAMS_NAME -D
+    ** This will give you a list of running desktop applications 
+    ** choose the one that is: your running application.
+
+    $PROGRAMS_NAME -O -p \"/usr/bin/Keypad_report.sh\" -a \"-R\" -s \"Keypad Report\"
     
-    *** If the program does not find -p option, then a list of 
-    ***     currently running applications will be displayed to
-    ***     the terminal screen. Use the -s option with 
-    ***     the correct name corresponding to the 
-    ***     program window name
-    *** This may also occur but the program gets it wrong. You
-    ***     can use the command %s -D to get a list of active
-    ***     desktop applications names, to use with the -s options
-    ***     
-    ***     Always use double quotes if the name has spaces in it.
-    ***     
-    # When the application is already running type
-    %s -D
-    # This will give you a list of running desktop applications 
-    # choose the one that is: your running application.
-    ***     -S is Legacy and only -s should be used
-    ***     %s -O -p \"/usr/bin/Keypad_report.sh\" -a \"-R\" -s \"Keypad Report\"
-    ***     
-    ***     %s -p \"/usr/bin/examples\" -s \"yad\" -a \"-Y\" -s \"Examples\"
-    ***     
-    
-    ***     All window placement values are:
-    ***     -B Start Below All Windows
-    ***     -F Start Fullscreen
-    ***     -H Start Hidden
-    ***     -O Start Above All Windows
-    ***     -Y Sticky on all Desktops
-    ***  
+    $PROGRAMS_NAME -p \"/usr/bin/examples\" -s \"yad\" -a \"-Y\" -s \"Examples\"
+         
+
     # To Start Up Debugging type
-    # This is NOT recommended using these options in a program, 
+    # This is NOT recommended using these options in a live settings, 
     #   these options are here for Developers ONLY
     #   The -d (Debugging Option) can be used with any option,
-    #   to watch how the program is running.
-    #   There is extensive debugging output.
-    %s -d
-    %s -dnp mx-tools
-    %s -dp synergy
-    " "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME" "$PROGRAMS_NAME"
+    #   to watch how the program is running. There is extensive 
+    #   debugging output.
+    $PROGRAMS_NAME -d
+    $PROGRAMS_NAME -dnp mx-tools
+    $PROGRAMS_NAME -dp synergy
+    " 
     Created_By
 }
 function Help(){
@@ -529,7 +514,7 @@ function Help(){
      -d                  Debug:                  Turn Debug ON! This will print extensive developers information.
      -D                  Active Program Display  A display name of programs running.
      -e ***************  Examples:               Command line examples for this Program.
-     -F                  Fullscreen:             Start the application in fullscreen mode.
+     -F                  Full screen:            Start the application in full screen mode.
      -k                  Kill:                   Turn off the program if it is running.
      -h                  Help:                   Print this Help page.
      -H                  Hidden:                 Start the application in hidden mode.
@@ -567,7 +552,7 @@ https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html\n"
 }
 function Version(){
     [ "$DEBUG" -eq 1 ] && printf "function Version line: %i\n" "$LINENO"
-    printf "%s\n%s\n%s\n" "$Company_Name_Proper" "$Programs_Name_Proper" "$VERSION"
+    printf "%b\n" "$Programs_Name_Proper by $Company_Name_Proper\nVersion: $VERSION"
 }
 function Original_Authors(){
     [ "$DEBUG" -eq 1 ] && printf "function Original_Authors line: %i\n" "$LINENO"
@@ -593,6 +578,12 @@ For more information about this program go to:
 }
 function VerifyProgramDied(){
     [ "$DEBUG" -eq 1 ] && printf "function VerifyProgramDied line: %i\n" "$LINENO"
+    ###
+    # The programs was having some issues with stopping the application 
+    # so this section was developed to turn off the application in 
+    # different ways, by filtering and using different techniques
+    # to search and turn off the application
+    ###
     local PROGRAM
 #     local PROGRAM_ORIGINAL
     local RESULTS
