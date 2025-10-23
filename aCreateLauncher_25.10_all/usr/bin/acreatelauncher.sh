@@ -52,7 +52,7 @@ VERSION="25.10"
 
 # Start Your Script Here
 DEBUG=0 # turns debugging off
-DEBUG=1 # turns debugging on
+# DEBUG=1 # turns debugging on
 
 Creator="Gregory Wienands"
 CompanyName="ashersprograms"
@@ -64,7 +64,7 @@ ProgramsFolder="acreatelauncher"
  
 URL_LINK="https://www.$CompanyName.com"
 
-IconLocation="/usr/share/icons/$ProgramsNameShort.png "
+IconLocation="/usr/share/icons/$ProgramsNameShort.png"
 Application_Yad="/usr/bin/yad"
 
 function HelpDesktop(){
