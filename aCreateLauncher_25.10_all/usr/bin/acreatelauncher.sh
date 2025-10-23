@@ -60,7 +60,7 @@ CompanyNameProper="Ashers Programs.com"
 ProgramsName="acreatelauncher.sh"
 ProgramsNameProper="A Create Launcher"
 ProgramsNameShort="acreatelauncher"
-ProgramsFolder="acreatelauncher"
+# ProgramsFolder="acreatelauncher"
 URL_LINK="https://www.$CompanyName.com"
 DESKTOP_LOCATION="$HOME/Desktop"
 IconLocation="/usr/share/icons/$ProgramsNameShort.png"
@@ -330,7 +330,6 @@ function main(){
     [ "$DEBUG" -eq 1 ] && printf "function main line: %i\n" "$LINENO"
     local yad_results
     local results
-    local text_output
     if [ "$FAULT" -eq 1 ]; then
         Help
         exit 0   
@@ -397,8 +396,7 @@ function main(){
 #         printf "EXAMPLE_INPUT was used: %s\n" "$EXAMPLE_INPUT"
 #     fi
 }
-AmountOfParams=$#
-# while getopts "Dehi:l" option; do
+# AmountOfParams=$#
 while getopts "Dehl" option; do
     case $option in
     D) # debug on
