@@ -42,6 +42,7 @@
 # Additional_Notes: Version 25.10 program hardly needs -s and should be tested without it first, but if used works perfect that way too.
 # Additional_Notes: Version 25.10 Program is really refined and waiting for code clean up.
 # Additional_Notes: Version 25.10 Major testing needs to be done now!
+# Additional_Notes: Version 25.10 Updates the Examples section.
 # Version: 25.10
 VERSION="25.10"
 # Date: 11-13-2023
@@ -92,10 +93,11 @@ VERSION="25.10"
 # Article: 
 # SPECIAL NOTES:
 # 
-# When running shellcheck
-# use the --exclude SC2016
+# Debugging options
+### shellcheck --exclude=SC2016 --exclude=SC2009 --exclude=SC2091 atoggle
 # else $Program_Awk will show up with a warning
 # replace $Program_Awk with just awk and now issue with shellcheck but Security Risk goes up!
+# SC2091: Remove surrounding $() to avoid executing output. That's what I want so ignore.
 # That is why I talk about the exclusion here.
 # 
 # Original Filename:      conkytoggleflux.sh
@@ -112,9 +114,6 @@ VERSION="25.10"
 # Latest change: Wed 11-01-2023
 # Latest change: Mon 11-13-2023
 # Authors:      modified for ashersprograms as a toggle for any application
-
-# Debugging options
-### shellcheck --exclude=SC2016 --exclude=SC2009 atoggle
 
 # NOTES by Ashersprograms: The original program was designed to toggle just one program and now the program will toggle any program that is your executable path.
 
@@ -200,9 +199,6 @@ NORMAL_MODE=0 # when options Toggle, 1 instance, and turn Off was NOT selected.
 # 0 Normal exit
 # 1 Trouble with command line arguments
 # 2 The program could no be found suggesting that the USER searches for the title and use the -S option.
-
-
-
 
 # START OF FUNCTIONS
 function DisplayProgramsRunning(){
@@ -493,7 +489,7 @@ function Examples(){
     # This is NOT recommended using these options in a live settings, 
     #   these options are here for Developers ONLY
     #   The -d (Debugging Option) can be used with any option,
-    #   to watch how the program is running. There is extensive 
+    #   to watch how the program is running. There is extensive
     #   debugging output.
     $PROGRAMS_NAME -d
     $PROGRAMS_NAME -dnp mx-tools
@@ -775,6 +771,8 @@ function main(){
 #                     to release this program so it could continue with ALWAYSONTOP or Bellow, Full Screen, and Hidden functions
 #                     may be this was a hidden error that held the program open till it was closed 
 #                     Changed line by Asher Simcha 10-16-2025
+#                     # Shellcheck error SC2091: Remove surrounding $() to avoid executing output.
+#                     # Yes this is my intention to execute this line
                     $(${PROGRAM} "${Arguments}" 2>/dev/null &) &
                 else
                     [ "$DEBUG" -eq 1 ] && printf "Running the Program %s line: %i\n" "${PROGRAM}" "$LINENO"
