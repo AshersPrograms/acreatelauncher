@@ -213,13 +213,15 @@ function License(){
 }
 function SaveToDesktop(){
     local yad_results
+    local output
+    local outfile
+    local TOGGLE_ACTIVE
+    local PLACEMENTS
+    local AToggleOutput
+    TOGGLE_ACTIVE=0
+    PLACEMENTS=0
+    
     yad_results="$1"
-    
-#     IFS='|' read -r \
-#     ProperName Comment Command WorkingDir IconLocation \
-#     StartNotification RunInTerminal Toggle OneInstance TurnOff \
-#     OnTop BelowOthers Hidden FullScreen Sticky <<< "$yad_results"
-    
     IFS='|' read -r \
     PROPER_NAME COMMENT COMMAND WORKING_DIR ICON_LOCATION \
     USE_START_UP_NOTIFICATION RUN_IN_TERMINAL TOGGLE ONE_INSTANCE TURN_OFF \
@@ -244,13 +246,6 @@ function SaveToDesktop(){
         printf "START_FULLSCREEN: %s line: %i\n" "$START_FULLSCREEN" "$LINENO"
         printf "START_STICKY: %s line: %i\n" "$START_STICKY" "$LINENO"
     fi
-    local output
-    local outfile
-    local TOGGLE_ACTIVE
-    local PLACEMENTS
-    local AToggleOutput
-    TOGGLE_ACTIVE=0
-    PLACEMENTS=0
     if [ -n "$PROPER_NAME" ]; then # if name is NOT empty.
         outfile="$DESKTOP_LOCATION/$PROPER_NAME.desktop"
         AToggleOutput="$Program_Atoggle "
@@ -267,7 +262,6 @@ function SaveToDesktop(){
         fi
         if [ "$TOGGLE_ACTIVE" -eq 0 ]; then
             AToggleOutput+="-N "
-
         fi
         if [ "$START_ON_TOP" == "TRUE" ]; then
             AToggleOutput+="-O "
@@ -294,9 +288,7 @@ function SaveToDesktop(){
         else
             AToggleOutput+="-p \"$COMMAND\" "
         fi
-
-        echo "AToggleOutput: $AToggleOutput"
-        
+        [ "$DEBUG" -eq 1 ] && printf "AToggleOutput: %s line: %i\n" "$AToggleOutput" "$LINENO"
         # OK now lets create the output
         output="[Desktop Entry]\n"
         output+="Version=1.0\n"
@@ -316,12 +308,16 @@ function SaveToDesktop(){
         else
             output+="StartupNotify=false\n"
         fi
-        printf "%b\n" "****************** line: $LINENO"
-        printf "%s\n" "$output"
+        [ "$DEBUG" -eq 1 ] && printf "writing to the file outfile: %s line: %i\n" "$outfile" "$LINENO"
+        [ "$DEBUG" -eq 1 ] && printf "output: %s line: %i\n" "$output" "$LINENO"
         printf "%b" "$output" > "${outfile}"
-        main
-        echo "exiting now. line: $LINENO"
-        exit
+        [ "$DEBUG" -eq 1 ] && main
+        if [ -e "${outfile}" ]; then
+            exit 0
+        else
+            [ "$DEBUG" -eq 1 ] && printf "Could NOT write the file, outfile: %s line: %i\n" "$outfile" "$LINENO"
+            exit 1
+        fi
     else # if name is empty go back to main
         main
     fi
@@ -392,11 +388,7 @@ function main(){
             ;;
     esac
     printf "This is the main part of the program\n"
-#     if [ -n "$EXAMPLE_INPUT" ]; then
-#         printf "EXAMPLE_INPUT was used: %s\n" "$EXAMPLE_INPUT"
-#     fi
 }
-# AmountOfParams=$#
 while getopts "Dehl" option; do
     case $option in
     D) # debug on
@@ -411,9 +403,6 @@ while getopts "Dehl" option; do
     l) # license
         SHOW_LICENSE=1
         ;;
-#     i) # keycode
-#         EXAMPLE_INPUT="${OPTARG}"
-#         ;;
     :) # If expected argument omitted:
         printf "Error: -%s requires an argument." "${OPTARG}"
         FAULT=1
@@ -424,10 +413,5 @@ while getopts "Dehl" option; do
         ;;
     esac
 done 
-# if [ "$AmountOfParams" -eq 0 ]; then
-#     [ "$DEBUG" -eq 1 ] && printf "There where zero command line arguments given line: %i\n" "$LINENO"
-#     Help
-#     exit 1;
-# fi
 main
 # EOF
