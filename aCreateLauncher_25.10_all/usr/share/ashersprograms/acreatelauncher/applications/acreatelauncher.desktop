@@ -8,5 +8,5 @@ Icon=acreatelauncher
 Path=
 Terminal=false
 StartupNotify=false
-Categories=Settings;
-Keywords=Settings;Create;Launcher;Asher;
+Categories=Settings;Asher;
+Keywords=Settings;Create;Launcher;asher;
