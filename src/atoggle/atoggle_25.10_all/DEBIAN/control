@@ -1,0 +1,11 @@
+Package: atoggle
+Version: 25.03
+Architecture: all
+Priority: optional
+Installed-Size: 72
+Depends: wmctrl
+Maintainer: Ashers Programs <ashersprograms@gmail.com>
+Description: This program gives you the ability to toggle applications plus.
+ A Terminal program that brings common sense to the Desktop shortcuts.
+ Toggle Applications, start Always On Top or Below Other Windows.
+ Extensive abilities hence the plus look at the man page.
