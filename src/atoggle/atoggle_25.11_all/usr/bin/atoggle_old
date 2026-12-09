@@ -43,8 +43,12 @@
 # Additional_Notes: Version 25.10 Program is really refined and waiting for code clean up.
 # Additional_Notes: Version 25.10 Major testing needs to be done now!
 # Additional_Notes: Version 25.10 Updates the Examples section.
-# Version: 25.10
-VERSION="25.10"
+# Additional_Notes: Version 26.11 Replaces Program_Awk to just awk to stop the shellcheck warnings about it.
+# Additional_Notes: Version 26.11 Replaces all use of echo with new lines not requiring echo anymore.
+# Additional_Notes: Version 26.11 Shellcheck now returns NULL 
+# Additional_Notes: 
+# Version: 26.11
+VERSION="26.11"
 # Date: 11-13-2023
 # Last_Modified: December 2022 
 # Last_Modified: Sun December 10, 2017
@@ -68,6 +72,8 @@ VERSION="25.10"
 # Last_Modified: 10-16-2025
 # Last_Modified: 10-21-2025
 # Last_Modified: 10-22-2025
+# Last_Modified: 11-13-2025
+# Last_Modified: 11-14-2026
 # Last_Modified: 
 # Source: 
 # Additional_Sources: 
@@ -94,7 +100,10 @@ VERSION="25.10"
 # SPECIAL NOTES:
 # 
 # Debugging options
-### shellcheck --exclude=SC2016 --exclude=SC2009 --exclude=SC2091 atoggle
+### Yes I use ps because pgrep is also used in the process, using different methods to make sure the in question program is found
+### 
+### shellcheck atoggle 
+### 
 # else $Program_Awk will show up with a warning
 # replace $Program_Awk with just awk and now issue with shellcheck but Security Risk goes up!
 # SC2091: Remove surrounding $() to avoid executing output. That's what I want so ignore.
@@ -149,7 +158,7 @@ Website_Location="https://$Company_Name/?program=atoggle"
 # #3 Easy to change if your using /bin/* instead of /usr/bin/*, or some other directory system.
 # #4 Easier to search for, and see how the programs are being used
 # #5 Easier to debug if issues come up.
-Program_Awk="/usr/bin/awk"
+# Program_Awk="/usr/bin/awk" # this is used but called directly
 Program_Clear="/usr/bin/clear"
 # Program_Echo="/usr/bin/echo" # Internal Variable of BASH. same as printf.
 Program_Grep="/usr/bin/grep"
@@ -211,7 +220,7 @@ function DisplayProgramsRunning(){
     DisplayStarLine
     DisplayStarLine
     printf "\n"
-    $Program_Wmctrl -l | $Program_Awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}'
+    $Program_Wmctrl -l | awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}'
     printf "\n"
 }
 function normalize() { # no output because the output is the function.
@@ -225,8 +234,8 @@ function CheckOnceMore(){
     local WindowId=""
     ProgramOnTop=$(normalize "$ProgramOnTop")
     for thisprogram in "${output[@]}"; do
-        thisprogramProper=$(printf "%s\n" "$thisprogram" | $Program_Awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}')
-        WindowId=$(printf "%s\n" "$thisprogram" | $Program_Awk '{print $1}')
+        thisprogramProper=$(printf "%s\n" "$thisprogram" | awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}')
+        WindowId=$(printf "%s\n" "$thisprogram" | awk '{print $1}')
         lineCompare=$(normalize "$thisprogramProper")
         if [[ "$lineCompare" == "$ProgramOnTop" ]]; then
             printf "%s" "$WindowId"
@@ -248,7 +257,7 @@ function GetWindowID(){
     # Use wmctrl to list windows, grep to find your window, and cut to extract the window ID
 #     WindowId=$($Program_Wmctrl -l | $Program_Grep "$ProgramOnTop" | $Program_Awk '{print $1}') # this will pass so I turned the programs into variables
     # 10-22-2025 Asher Simcha changed grep to insenstive search examples is the same as Examples
-    WindowId=$($Program_Wmctrl -l | $Program_Grep -i "$ProgramOnTop" | $Program_Awk '{print $1}') # this will pass so I turned the programs into variables
+    WindowId=$($Program_Wmctrl -l | $Program_Grep -i "$ProgramOnTop" | awk '{print $1}') # this will pass so I turned the programs into variables
     if [ -z "$WindowId" ]; then # nothing was found
         [ "$DEBUG" -eq 1 ] && printf "Window is NOT found check again %s\n" "$LINENO"
         WindowId=$(CheckOnceMore "$ProgramOnTop")
@@ -297,7 +306,7 @@ function exit_abnormal(){  # Function: Exit with error.
     Help
     exit "$Abnorman_Exit"
 }
-function launch_conky(){
+function launch_conky(){ # this activates Conky 
     [ "$DEBUG" -eq 1 ] && printf "function launch_conky line: %i\n" "$LINENO"
     local Conky_Temp
     Conky_Temp=$($Program_Mktemp --tmpdir="${XDG_RUNTIME_DIR:-/tmp}" conky-startup.sh.XXXXXXXXXXXX)
@@ -305,13 +314,13 @@ function launch_conky(){
     $Program_Sh "$Conky_Temp"
     $Program_Rm "$Conky_Temp"
 }
-function autostart_off(){
+function autostart_off(){ # this turns off Conky
     [ "$DEBUG" -eq 1 ] && printf "function autostart_off line: %i\n" "$LINENO"
     if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
         $Program_Sed -i -r s/Hidden=.*/Hidden=true/ "$HOME"/.config/autostart/conky.desktop
     fi
 }
-function autostart_on(){
+function autostart_on(){ # This will turn off auto start Conky
     [ "$DEBUG" -eq 1 ] && printf "function autostart_on line: %i\n" "$LINENO"
     if [ -e "$HOME"/.config/autostart/conky.desktop ]; then
         $Program_Sed -i -r s/Hidden=.*/Hidden=false/ "$HOME"/.config/autostart/conky.desktop
@@ -612,8 +621,9 @@ function VerifyProgramDied(){
     if [ "$RESULTS" -gt 0 ]; then
         [ "$DEBUG" -eq 1 ] && printf "%b\n" "RESULTS: $RESULTS line: $LINENO"
         [ "$DEBUG" -eq 1 ] && printf "results: %s line: %i\n" "$results" "$LINENO"
-        filterThis=$(ps -aux | grep "$results" | grep -v grep | awk '{print $2}')
-        IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
+        filterThis=$($Program_Ps -aux | $Program_Grep "$results" | $Program_Grep -v grep | awk '{print $2}')
+#         IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
+        IFS=$'\n' read -r -d '' -a array <<< "$filterThis"
         if [ -n "$filterThis" ]; then
             for Filter in "${array[@]}"; do
                 [ "$DEBUG" -eq 1 ] && printf "2 Catch this: Kill Filter: %s line: %i\n" "$Filter" "$LINENO"
@@ -630,7 +640,7 @@ function VerifyProgramDied(){
     sleep "0.5"
     RESULTS=0
     RESULTS2=0
-    RESULTS=$($Program_Ps -aux | $Program_Grep $PROGRAM | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
+    RESULTS=$($Program_Ps -aux | $Program_Grep "$PROGRAM" | $Program_Grep -c -v grep) # this is a Variable that I have know for a long time.
     RESULTS2=$($Program_Pgrep -f -c -u "$USER" -x "$PROGRAM") # this was the original Variable that determined if the program was ON(running) or OFF(NOT running).
     RESULTS=$((RESULTS + RESULTS2)) # Adds the two results.
     if [ "$RESULTS" -gt 0 ]; then
@@ -773,7 +783,7 @@ function main(){
 #                     Changed line by Asher Simcha 10-16-2025
 #                     # Shellcheck error SC2091: Remove surrounding $() to avoid executing output.
 #                     # Yes this is my intention to execute this line
-                    $(${PROGRAM} "${Arguments}" 2>/dev/null &) &
+                    ${PROGRAM} "${Arguments}" 2>/dev/null &
                 else
                     [ "$DEBUG" -eq 1 ] && printf "Running the Program %s line: %i\n" "${PROGRAM}" "$LINENO"
                     $PROGRAM 2>/dev/null &
@@ -816,7 +826,8 @@ function main(){
                             printf "then just use the -S option for any special names:\n"
                             printf "Here is the output of all names currently running\n"
                             printf "\n"
-                            $Program_Wmctrl -l | $Program_Awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}'
+#                             $Program_Wmctrl -l | $Program_Awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}'
+                            $Program_Wmctrl -l | awk '{for (i=4; i<=NF; i++) printf "%s%s", $i, (i<NF ? OFS : ORS)}'
                             printf "\n"
                             exit 2;
                         else
@@ -848,9 +859,10 @@ function main(){
                 [ "$DEBUG" -eq 1 ] && printf "Special_Name2: %s line: %i\n" "$Special_Name2" "$LINENO"
                 # filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep | awk '{print $2}')
                 # 10-22-2025 Asher Simcha updated line so grep is case insenstive
-                filterThis=$(ps -aux | grep -i "$Special_Name2" | grep -i "$Special_Name" | grep -v grep | awk '{print $2}')
+                filterThis=$($Program_Ps -aux | $Program_Grep -i "$Special_Name2" | $Program_Grep -i "$Special_Name" | $Program_Grep -v grep | awk '{print $2}')
                 [ "$DEBUG" -eq 1 ] && printf "1 catch this filter this:\n %s \nline: %i\n" "$filterThis" "$LINENO"
-                IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
+#                 IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
+                IFS=$'\n' read -r -d '' -a array <<< "$filterThis"
                 if [ -n "$filterThis" ]; then
                     for Filter in "${array[@]}"; do
                         [ "$DEBUG" -eq 1 ] && printf "2 Catch this: Kill Filter: %s line: %i\n" "$Filter" "$LINENO"
@@ -885,7 +897,6 @@ function main(){
 }
 # END OF FUNCTIONS
 
-# PROGRAM STARTS HERE
 while getopts "a:BdDeFhHklnNoOp:s:S:vY" options; do #Get the command line options
     case "${options}" in
         d) # Turn Debug On # Put Debug first 
