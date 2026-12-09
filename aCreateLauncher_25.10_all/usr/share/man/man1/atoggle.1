@@ -1,0 +1,110 @@
+.TH ATOGGLE 1 "March 2025" "version 25.03" "Ashers Programs User Manual"
+.SH NAME
+atoggle.sh \- toggle programs and scripts on and off
+.SH SYNOPSIS
+.B atoggle.sh
+[OPTIONS]...
+.SH DESCRIPTION
+This script toggles specified programs or scripts, enabling or disabling them based on user inputs. It supports various options for controlling program behavior, displaying help and version information, and debugging.
+.SH OPTIONS
+.TP
+.B \-a <Post Arguments>
+Specify post arguments for the program; must be used with \-p.
+.TP
+.B \-B
+Start below other applications, The application after activation will be moved to; below all other applications. Cannot be used with -O; -O has priority
+.TP
+.B \-d
+Enable debug mode, providing extensive developer information.
+.TP
+.B \-e
+Display command line examples for using this program.
+.TP
+.B \-F
+Start the application in Full Screen Mode.
+.TP
+.B \-k
+Turn off the application if it is running.
+.TP
+.B \-h
+Display help information.
+.TP
+.B \-H
+Start the application in Hidden Mode.
+.TP
+.B \-k
+Kill the specified application if it is running.
+.TP
+.B \-l
+Display the software license.
+.TP
+.B \-n
+Start the application and only one instance.
+.TP
+.B \-o
+List original authors of this program.
+.TP
+.B \-O
+Start the application above all others. Always on top.
+.TP
+.B \-p <ProgramsName>
+Specify the applications name to be used.
+.TP
+.B \-s <SpecialName>
+Specify a special name for the application to be toggled; must be used with \-p.
+.TP
+.B \-S <SpecialName>
+What is the name of the program to always be on top if different than the -p option, must be uses with option -B|-F|-H|-O
+.TP
+.B \-v
+Display the software version.
+.TP
+.B \-Y
+Start the application with sticky to all desktops
+.SH "RETURN CODES"
+.TP
+.B 0
+Program was turned on.
+.TP
+.B 1
+Program was turned off.
+.TP
+.B 2
+Abnormal exit.
+.SH "EXAMPLES"
+.PP
+To display the version information:
+.nf
+\fBatoggle -v\fP
+.fi
+.PP
+To toggle a program named "synergy":
+.nf
+\fBatoggle -p synergy\fP
+.fi
+.PP
+To start "mx-tools" without killing existing instances:
+.nf
+\fBatoggle -np mx-tools\fP
+.fi
+.PP
+To start debugging mode:
+.nf
+\fBatoggle -d\fP
+.fi
+.SH AUTHOR
+Asher Simcha.
+.SH ORIGINAL AUTHORS
+Original authors include Kerry and anticapitalista from antiX, secipolla, and dolphin oracle from MX Linux version 17, and fehlix.
+.SH "SEE ALSO"
+.PP
+More detailed examples and help can be accessed using:
+.nf
+\fBatoggle -e\fP
+.fi
+.PP
+For more information about this program, visit:
+.nf
+https://ashersprograms.com/?program=atoggle
+.fi
+
