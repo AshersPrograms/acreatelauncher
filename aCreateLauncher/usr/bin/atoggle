@@ -899,69 +899,69 @@ function main(){
 
 while getopts "a:BdDeFhHklnNoOp:s:S:vY" options; do #Get the command line options
     case "${options}" in
-        d) # Turn Debug On # Put Debug first 
+        d) : # Turn Debug On # Put Debug first 
             DEBUG=1
             [ "$DEBUG" -eq 1 ] && printf "DEBUGGING has been turned ON. line: %i\n" "$LINENO"
             ;;
-        a) # Post Arguments
+        a) : # Post Arguments
             Arguments="${OPTARG}"
             [ "$DEBUG" -eq 1 ] && printf "Arguments: %s line: %i\n" "$Arguments" "$LINENO"
             Activate_Arguments=1
             ;;
-        B) # Always Below Other Windows
+        B) : # Always Below Other Windows
             [ "$DEBUG" -eq 1 ] && printf "Start BELOW other applications line: %i\n" "$LINENO"
             START_BELOW_OTHERS=1
             ;;
-        D) # Display Name of Programs Running
+        D) : # Display Name of Programs Running
             [ "$DEBUG" -eq 1 ] && printf "Display names of running applications line: %i\n" "$LINENO"
             DISPLAY_NAMES_OF_RUNNING_PROGRAMS=1
             ;;
-        e) # Display Examples
+        e) : # Display Examples
             [ "$DEBUG" -eq 1 ] && printf "Display Examples line: %i\n" "$LINENO"
             DISPLAY_EXAMPLES=1
             ;;
-        F) # Start in Fullscreen mode.
+        F) : # Start in Fullscreen mode.
             [ "$DEBUG" -eq 1 ] && printf "Start FULL screen line: %i\n" "$LINENO"
             START_FULLSCREEN=1
             ;;
-        h) # display Help
+        h) : # display Help
             [ "$DEBUG" -eq 1 ] && printf "Display Help line: %i\n" "$LINENO"
             DISPLAY_HELP=1
             ;;
-        H) # Start Hidden
+        H) : # Start Hidden
             [ "$DEBUG" -eq 1 ] && printf "Start HIDDEN line: %i\n" "$LINENO"
             START_HIDDEN=1
             ;;
-        k) # Kill the program if running
+        k) : # Kill the program if running
             [ "$DEBUG" -eq 1 ] && printf "Kill the application if running line: %i\n" "$LINENO"
             KILL=1
             ;;
-        l) # License notification.
+        l) : # License notification.
             [ "$DEBUG" -eq 1 ] && printf "Display License line: %i\n" "$LINENO"
             DISPLAY_LICENSE=1
             ;;            
-        n) # Do not kill the program only start it up
+        n) : # Do not kill the program only start it up
             [ "$DEBUG" -eq 1 ] && printf "No Kill Active\n";
             NoKill=1
             ;;
-        N) # Normal MODE
+        N) : # Normal MODE
             [ "$DEBUG" -eq 1 ] && printf "Normal Mode Active\n";
             NORMAL_MODE=1
             ;;
-        o) # Display Original Authors
+        o) : # Display Original Authors
             [ "$DEBUG" -eq 1 ] && printf "Display Original Authors line: %i\n" "$LINENO"
             DISPLAY_ORIGINAL_AUTHORS=1
             ;;
-        O) # Always On Top 
+        O) : # Always On Top 
             [ "$DEBUG" -eq 1 ] && printf "Start ON TOP line: %i\n" "$LINENO";
             ALWAYSONTOP=1
             ;;
-        p) # Application to Activate 
+        p) : # Application to Activate 
             [ "$DEBUG" -eq 1 ] && printf "Application to turn activate line: %i\n" "$LINENO";
             PROGRAM="${OPTARG}" # Set $PROGRAM to specified value.
             Default=0 # The DEFAULT program is NOT being used
             ;;
-        s) # Special Name if -p and kill name is different or -p is more than just the name of the program
+        s) : # Special Name if -p and kill name is different or -p is more than just the name of the program
             [ "$DEBUG" -eq 1 ] && printf "Special Name line: %i\n" "$LINENO";
             # for -p "/path/to/program/PROGRAMS_NAME" then use -s "PROGRAMS_NAME"
             Special_Name="${OPTARG}" # This will be the name to kill
@@ -974,31 +974,31 @@ while getopts "a:BdDeFhHklnNoOp:s:S:vY" options; do #Get the command line option
             [ "$DEBUG" -eq 1 ] && printf "Always_On_Top_Special_Name=1 line: %i\n" "$LINENO"
             ;;
         # -S is Legacy use the -s option only now
-        S) # Always On Top Special Name # this option is no longer needed as it once was now just use the -s option.
+        S) : # Always On Top Special Name # this option is no longer needed as it once was now just use the -s option.
             [ "$DEBUG" -eq 1 ] && printf "Special Name LEGACY use the -s option instead line: %i\n" "$LINENO"
             Special_Name="${OPTARG}" # This will be the name to be always on top
             Special_Name2="$Special_Name"
             Always_On_Top_Special_Name=1
             
             ;;
-        v) #print version
+        v) : #print version
             [ "$DEBUG" -eq 1 ] && printf "Display Current Version line: %i\n" "$LINENO"
             DISPLAY_VERSION=1
             ;;
-        Y)  # Start Sticky
+        Y) : # Start Sticky
             [ "$DEBUG" -eq 1 ] && printf "Start Sticky to all Desktops line: %i\n" "$LINENO"
             START_STICKY=1
             ;;
-        \?) # Invalid option
+        \?) : # Invalid option
             INVALID_OPTION=1
             [ "$DEBUG" -eq 1 ] && printf "Error: Invalid option(s) line: %i\n" "$LINENO"
             ;; 
-        :)  # If expected argument omitted:
+        :) : # If expected argument omitted:
             ERROR_ARG=1
             [ "$DEBUG" -eq 1 ] && printf "Error: -%s requires an argument. line: %i\n" "${OPTARG}" "$LINENO"
             printf "Error: -%s requires an argument.\n" "${OPTARG}"
             ;;
-        *) # If unknown (any other) option:
+        *) : # If unknown (any other) option:
             ERROR_UNKNOWN=1
             [ "$DEBUG" -eq 1 ] && printf "Unknown option. line: %i\n" "$LINENO"
             ;;
