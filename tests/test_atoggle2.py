@@ -53,7 +53,11 @@ args = sys.argv[1:]
 if any(arg.startswith("-l") for arg in args):
     windows = {
         "kate": ("0x11000001", "kate.kate", "examples.sh — Kate"),
-        "firefox": ("0x11000002", "Navigator.firefox", "Examples — Firefox"),
+        "firefox": (
+            "0x11000002",
+            "Navigator.firefox",
+            os.environ.get("ATOGGLE_TEST_FIREFOX_TITLE", "Examples — Firefox"),
+        ),
         "yad": ("0x11000003", "yad.Yad", "Examples"),
     }
     for entry in sorted((root / "processes").glob("*.json")):
@@ -214,6 +218,23 @@ class AtoggleTest(unittest.TestCase):
             )
         )
 
+    def test_single_instance_activates_verified_existing_dialog(self):
+        examples = self.fixture("examples")
+        self.native_fixture("yad")
+        self.start_fixture("kate", str(examples) + ".sh")
+        self.start_fixture("firefox", "file:///tmp/examples.html")
+        self.env["ATOGGLE_TEST_FIREFOX_TITLE"] = "Examples"
+        args = ("-p", str(examples), "-s", "Examples")
+        self.run_toggle(*args)
+        self.wait_until(lambda: self.records("yad"))
+        before = self.records()
+
+        self.run_toggle("-n", *args)
+
+        self.assertEqual(self.window_actions(), [["-i", "-a", "0x11000003"]])
+        self.assertCountEqual(self.records(), before)
+        self.assertTrue(all(self.alive(record["pid"]) for record in before))
+
     def test_kill_finds_prior_dialog_after_argument_specific_wrapper_exits(self):
         app = self.fixture("detached-examples")
         self.native_fixture("yad")
@@ -282,6 +303,16 @@ class AtoggleTest(unittest.TestCase):
         self.assertEqual(len(self.records(app.name)), 1)
         self.run_toggle("-kp", str(app), expected=1)
         running.wait(timeout=3)
+
+    def test_single_instance_without_display_does_not_start_another_process(self):
+        app = self.start_fixture("headless-worker")
+        self.env.pop("DISPLAY")
+        self.fixture("wmctrl", "#!/bin/sh\nexit 1\n")
+
+        self.run_toggle("-np", str(self.bin / "headless-worker"))
+
+        self.assertEqual(len(self.records("headless-worker")), 1)
+        self.assertIsNone(app.poll())
 
     def test_concurrent_single_instance_launches_once(self):
         app = self.fixture("concurrent-worker")

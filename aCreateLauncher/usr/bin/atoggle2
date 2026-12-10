@@ -36,7 +36,7 @@ With no -p option, toggle Conky and update its existing desktop autostart file.
 
   -p COMMAND   Executable, path, or a command with short inline arguments
   -a ARGS      Additional arguments using shell-style quoting, without shell evaluation
-  -n           Start only if the application is absent
+  -n           Start if absent, or bring the existing window to the front
   -N           Always launch the application
   -k           Stop the application if it is running
   -s TITLE     Select a window by title, including YAD dialogs
@@ -492,6 +492,24 @@ def checked_windows(candidates, owners):
     return [window for window in candidates if window.pid in owners and same_process(owners[window.pid])]
 
 
+def raise_running(groups, title, debug):
+    owners = {process.pid: process for group in groups for process in group.owners}
+    try:
+        listed = checked_windows(windows(), owners)
+    except ToggleError as error:
+        debug(f"application is running; window list unavailable ({error})")
+        return
+    selected = titled_windows(listed, title)
+    if not selected:
+        debug("application is running; no matching window to bring forward")
+        return
+    if len(selected) != 1:
+        raise ToggleError("multiple verified windows match; use -s with a unique title")
+    window = selected[0]
+    debug(f"bringing window {window.id} ({window.title!r}) to the front")
+    run_tool(["wmctrl", "-i", "-a", window.id])
+
+
 def choose_running(groups, title, debug):
     owners = {process.pid: process for group in groups for process in group.owners}
     if not title or not owners:
@@ -683,12 +701,11 @@ def toggle(target, options, debug):
             sandbox_roots = flatpak_pids(target) if target.flatpak_app else None
             groups = matching_groups(target, snapshot, sessions, sandbox_roots)
             debug(f"found {len(groups)} verified process group(s)")
-            if options.mode == "-n" and not options.stop_title and groups:
+            if options.mode == "-n" and groups:
+                raise_running(groups, options.placement_title or options.title, debug)
                 return 0
             groups, window_only = choose_running(groups, options.stop_title, debug)
             if groups:
-                if options.mode == "-n":
-                    return 0
                 stop(groups, window_only, debug)
                 state.groups(processes())
                 state.save()
