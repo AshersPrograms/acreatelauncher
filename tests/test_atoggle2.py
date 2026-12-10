@@ -246,6 +246,27 @@ class AtoggleTest(unittest.TestCase):
 
         self.assertIsNone(running.poll())
 
+    def test_synergy_stop_waits_for_backend_with_or_without_frontend(self):
+        self.fixture("synergy")
+        self.fixture("wmctrl", "#!/bin/sh\nexit 1\n")
+        server = self.native_fixture("synergys")
+        client = self.native_fixture("synergyc")
+        unrelated = self.native_fixture("synergys-other")
+        for with_frontend in (True, False):
+            with self.subTest(with_frontend=with_frontend):
+                workers = []
+                for binary in (server, client, unrelated):
+                    worker = subprocess.Popen([str(binary), "20"], env=self.env)
+                    self.children.append(worker)
+                    workers.append(worker)
+                frontend = self.start_fixture("synergy") if with_frontend else None
+                self.run_toggle("-kp", "synergy", expected=1)
+                self.assertFalse(self.alive(workers[0].pid))
+                self.assertFalse(self.alive(workers[1].pid))
+                self.assertTrue(self.alive(workers[2].pid))
+                if frontend:
+                    self.assertFalse(self.alive(frontend.pid))
+
     def test_legacy_window_title_selector_does_not_change_launch_command(self):
         examples = self.fixture("examples")
         self.native_fixture("yad")
