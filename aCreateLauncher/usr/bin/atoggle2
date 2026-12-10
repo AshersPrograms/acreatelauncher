@@ -178,6 +178,17 @@ class Target:
     def key(self):
         return (self.executable or self.argv[0], *self.argv[1:])
 
+    @property
+    def synergy_backends(self):
+        if Path(self.argv[0]).name != "synergy":
+            return frozenset()
+        directories = {Path(self.argv[0]).parent, Path(self.executable).parent}
+        return frozenset(
+            os.path.realpath(directory / name)
+            for directory in directories
+            for name in ("synergys", "synergyc")
+        )
+
 
 def flatpak_application(args):
     """Read the application operand, including the common separate-value options."""
@@ -432,8 +443,11 @@ class Group:
 
 def matching_groups(target, snapshot, sessions, sandbox_roots=None):
     executables = {pid: executable_of(process) for pid, process in snapshot.items()}
+    backends = target.synergy_backends
     roots = {
-        pid for pid, process in snapshot.items() if matches_target(process, target, executables[pid])
+        pid for pid, process in snapshot.items()
+        if matches_target(process, target, executables[pid])
+        or executables[pid].removesuffix(" (deleted)") in backends
     }
     if sandbox_roots is not None:
         roots.update(sandbox_roots & snapshot.keys())
@@ -588,8 +602,8 @@ def display_is_unobservable(process):
     return False
 
 
-def stop(groups, window_only, conky, debug):
-    listed = windows() if not conky and os.environ.get("DISPLAY") else []
+def stop(groups, window_only, direct, debug):
+    listed = windows() if not direct and os.environ.get("DISPLAY") else []
     closing = {}
     graphical = {}
     background = {}
@@ -606,7 +620,7 @@ def stop(groups, window_only, conky, debug):
                 closing.update({window: owners[window.pid] for window in verified})
                 graphical.update(stoppable)
             else:
-                if not conky and any(display_is_unobservable(process) for process in stoppable.values()):
+                if not direct and any(display_is_unobservable(process) for process in stoppable.values()):
                     raise ToggleError("cannot verify windows on the target application's display")
                 background.update(stoppable)
 
@@ -631,6 +645,20 @@ def stop(groups, window_only, conky, debug):
                 raise ToggleError("the application has not exited after a close request; check for a save prompt or a background instance")
             raise ToggleError(f"target did not stop after SIGTERM (PIDs: {remaining})")
         time.sleep(POLL_INTERVAL)
+
+
+def stop_synergy(groups, backend_paths, debug):
+    # Stop the frontend first so it cannot restart its backend during shutdown.
+    frontend = [
+        process for group in groups for process in group.main
+        if executable_of(process).removesuffix(" (deleted)") not in backend_paths
+    ]
+    stop([Group(main=frontend)], None, True, debug)
+    backends = [
+        process for process in processes().values()
+        if executable_of(process).removesuffix(" (deleted)") in backend_paths
+    ]
+    stop([Group(main=backends)], None, True, debug)
 
 
 def set_conky_autostart(enabled):
@@ -813,7 +841,10 @@ def toggle(target, options, debug):
                 return 0
             groups, window_only = choose_running(groups, options.stop_title, debug)
             if groups:
-                stop(groups, window_only, target.default, debug)
+                if (backend_paths := target.synergy_backends) and not options.stop_title:
+                    stop_synergy(groups, backend_paths, debug)
+                else:
+                    stop(groups, window_only, target.default, debug)
                 state.groups(processes())
                 state.save()
                 if target.default:
