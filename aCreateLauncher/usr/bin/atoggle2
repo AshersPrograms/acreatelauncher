@@ -1,0 +1,738 @@
+#!/usr/bin/python3
+"""Toggle applications and place their windows on X11.
+
+Based on atoggle by Asher Simcha and the antiX/MX Conky toggle.
+SPDX-License-Identifier: GPL-2.0-only
+"""
+
+import fcntl
+import getopt
+import hashlib
+import json
+import os
+import re
+import secrets
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+VERSION = "0.1.0"
+WINDOW_TIMEOUT = 4.0
+STOP_TIMEOUT = 2.0
+POLL_INTERVAL = 0.10
+UID = os.geteuid()
+PROC = Path("/proc")
+LAUNCH_VARIABLE = "ATOGGLE2_LAUNCH_TOKEN"
+
+HELP = """Usage: atoggle2 [options]
+With no -p option, toggle Conky and update its existing desktop autostart file.
+
+  -p COMMAND   Executable, path, or a command with short inline arguments
+  -a ARGS      Additional arguments using shell-style quoting, without shell evaluation
+  -n           Start only if the application is absent
+  -N           Always launch the application
+  -k           Stop the application if it is running
+  -s TITLE     Select a window by title, including YAD dialogs
+  -S TITLE     Legacy override for the window used for placement
+  -O           Start above other windows
+  -B           Start below other windows (-O takes precedence)
+  -F           Start fullscreen
+  -H           Start minimized
+  -Y           Make the window sticky across desktops
+  -D           List X11 window titles
+  -d           Write diagnostic information to stderr
+  -e           Show examples
+  -h           Show help
+  -l           Show license
+  -o           Show original authors
+  -v           Show version
+
+Exit status: 0 started, already running with -n, or no target with -k
+             1 stopped, 2 error
+"""
+
+EXAMPLES = """atoggle2
+atoggle2 -p synergy
+atoggle2 -kp synergy
+atoggle2 -n -O -p /usr/bin/mx-tools
+atoggle2 -N -F -p /usr/bin/example-app
+atoggle2 -B -Y -p "/path with spaces/example-app"
+atoggle2 -O -p /usr/bin/examples -a '-Y' -s 'Examples'
+atoggle2 -O -p /usr/bin/examples -a '-Y' -s yad -S 'Examples'
+atoggle2 -p flatpak -a "run --command=Fusion com.carpeludum.KegaFusion '/home/user/My Game.bin'"
+atoggle2 -D
+"""
+
+
+class ToggleError(Exception):
+    pass
+
+
+@dataclass
+class Options:
+    command: str | None = None
+    arguments: list[str] = field(default_factory=list)
+    mode: str = "toggle"
+    title: str | None = None
+    placement_title: str | None = None
+    placement: set[str] = field(default_factory=set)
+    information: set[str] = field(default_factory=set)
+    debug: bool = False
+
+    @property
+    def default(self):
+        return self.command is None
+
+    @property
+    def stop_title(self):
+        # Older YAD launchers used -s yad as a process hint, with -S for the title.
+        if self.title and self.title.casefold() == "yad" and self.placement_title:
+            return self.placement_title
+        return self.title
+
+
+def parse_options(argv):
+    flags, leftover = getopt.getopt(argv, "a:BdDeFhHklnNoOp:s:S:vY", ["help", "version"])
+    if leftover:
+        raise ToggleError(f"unexpected positional argument {leftover[0]!r}")
+    options = Options()
+    modes = set()
+    for flag, value in flags:
+        if flag == "-p":
+            options.command = value
+        elif flag == "-a":
+            options.arguments.append(value)
+        elif flag in {"-s", "-S"}:
+            if not value.strip():
+                raise ToggleError(f"{flag} needs a nonempty window title")
+            if flag == "-s":
+                options.title = value
+            else:
+                options.placement_title = value
+        elif flag in {"-k", "-n", "-N"}:
+            modes.add(flag)
+        elif flag in {"-B", "-F", "-H", "-O", "-Y"}:
+            options.placement.add(flag)
+        elif flag == "-d":
+            options.debug = True
+        else:
+            options.information.add({"--help": "-h", "--version": "-v"}.get(flag, flag))
+    if len(modes) > 1:
+        raise ToggleError("choose one of -k, -n, and -N")
+    if modes:
+        options.mode = modes.pop()
+    if options.arguments and options.default:
+        raise ToggleError("-a requires -p")
+    return options
+
+
+@dataclass(frozen=True)
+class Target:
+    argv: tuple[str, ...]
+    executable: str
+    default: bool
+    flatpak_app: str | None
+    conky_startup: str | None = None
+
+    @classmethod
+    def from_options(cls, options):
+        if options.default:
+            # Keep the target recognizable even if Conky needs to be installed.
+            executable = shutil.which("conky")
+            startup = Path.home() / ".conky" / "conky-startup.sh"
+            return cls(
+                ("conky",), os.path.realpath(executable) if executable else "", True, None,
+                str(startup.resolve()) if startup.is_file() else None,
+            )
+        command = options.command
+        # A real executable path can itself contain spaces.
+        literal_path = "/" in command and os.path.isfile(command) and os.access(command, os.X_OK)
+        words = [command] if literal_path else shlex.split(command)
+        if not words or not words[0]:
+            raise ToggleError("-p needs an executable")
+        executable = shutil.which(words[0])
+        if not executable:
+            raise ToggleError(f"executable not found: {words[0]}")
+        for arguments in options.arguments:
+            words.extend(shlex.split(arguments))
+        words[0] = os.path.abspath(executable)
+        canonical = os.path.realpath(executable)
+        app = None
+        if Path(canonical).name == "flatpak" and len(words) > 1 and words[1] == "run":
+            app = flatpak_application(words[2:])
+        return cls(tuple(words), canonical, False, app)
+
+    @property
+    def key(self):
+        return (self.executable or self.argv[0], *self.argv[1:])
+
+
+def flatpak_application(args):
+    """Read the application operand, including the common separate-value options."""
+    takes_value = {
+        "--arch", "--branch", "--command", "--cwd", "--device", "--disallow",
+        "--env", "--env-fd", "--filesystem", "--instance-id-fd", "--no-talk-name",
+        "--own-name", "--parent-pid", "--persist", "--runtime", "--runtime-version",
+        "--share", "--socket", "--system-no-talk-name", "--system-own-name",
+        "--system-talk-name", "--talk-name", "--unset-env", "--unshare",
+    }
+    remaining = iter(args)
+    for arg in remaining:
+        if arg == "--":
+            arg = next(remaining, "")
+        elif arg in takes_value:
+            next(remaining, None)
+            continue
+        elif arg.startswith("-"):
+            continue
+        app = arg.removeprefix("app/").split("/", 1)[0]
+        if app.count(".") >= 2 and all(part for part in app.split(".")):
+            return app
+        break
+    raise ToggleError("could not identify the application ID in flatpak run")
+
+
+@dataclass(frozen=True)
+class Process:
+    pid: int
+    parent: int
+    session: int
+    started: int
+
+    @property
+    def identity(self):
+        return self.pid, self.started
+
+
+def read_process(pid):
+    path = PROC / str(pid)
+    try:
+        if path.stat().st_uid != UID:
+            return None
+        # comm is enclosed in parentheses and can contain spaces and parentheses.
+        fields = (path / "stat").read_bytes().rsplit(b")", 1)[1].split()
+        if fields[0] in {b"Z", b"X"}:
+            return None
+        return Process(pid, int(fields[1]), int(fields[3]), int(fields[19]))
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def processes():
+    snapshot = {}
+    for entry in PROC.iterdir():
+        if entry.name.isdecimal() and (process := read_process(int(entry.name))):
+            snapshot[process.pid] = process
+    return snapshot
+
+
+def same_process(process):
+    current = read_process(process.pid)
+    return current is not None and current.identity == process.identity
+
+
+def executable_of(process):
+    try:
+        return os.readlink(PROC / str(process.pid) / "exe")
+    except OSError:
+        return ""
+
+
+def arguments_of(process):
+    try:
+        argv = (PROC / str(process.pid) / "cmdline").read_bytes()
+        return tuple(os.fsdecode(arg) for arg in argv.removesuffix(b"\0").split(b"\0"))
+    except OSError:
+        return ()
+
+
+def has_launch_token(process, token):
+    try:
+        entries = (PROC / str(process.pid) / "environ").read_bytes().split(b"\0")
+        return f"{LAUNCH_VARIABLE}={token}".encode() in entries and same_process(process)
+    except OSError:
+        return False
+
+
+def script_index(executable, argv):
+    """Identify an interpreter's script operand, never a random argument."""
+    name = Path(executable).name
+    if name in {"bash", "dash", "sh", "ksh", "zsh", "ash"}:
+        harmless = set("aefhknptuvxBCEHPT")
+    elif re.fullmatch(r"(?:python|pypy)(?:[0-9]+(?:\.[0-9]+)?)?", name):
+        harmless = set("bBdEiIOPqRsSuvx")
+    elif name in {"perl", "ruby", "node", "nodejs"}:
+        harmless = set()
+    else:
+        return None
+    for index, arg in enumerate(argv[1:], 1):
+        if arg == "--":
+            return index + 1 if index + 1 < len(argv) else None
+        if arg == "-" or (arg.startswith("-") and not set(arg[1:]) <= harmless):
+            return None
+        if not arg.startswith("-"):
+            return index
+
+
+def matches_target(process, target, executable):
+    if not executable:
+        return False
+    if target.flatpak_app:
+        return False  # Match the application instance through Flatpak instead.
+    desired_args = target.argv[1:]
+    if executable == target.executable:
+        return not desired_args or arguments_of(process)[1:] == desired_args
+    argv = arguments_of(process)
+    index = script_index(executable, argv)
+    if index is None:
+        return False
+    script = argv[index]
+    if not os.path.isabs(script):
+        script = str(PROC / str(process.pid) / "cwd" / script)
+    script = os.path.realpath(script)
+    if script == target.conky_startup:
+        return True
+    return script == target.executable and (not desired_args or argv[index + 1:] == desired_args)
+
+
+def run_tool(args):
+    try:
+        result = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=3)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ToggleError(f"{args[0]}: {error}") from error
+    if result.returncode:
+        raise ToggleError(f"{args[0]}: {result.stderr.strip() or f'exited {result.returncode}'}")
+    return result.stdout
+
+
+def flatpak_pids(target):
+    output = run_tool([target.executable, "ps", "--columns=application,child-pid"])
+    pids = set()
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[0] == target.flatpak_app and fields[1].isdecimal():
+            pids.add(int(fields[1]))
+    return pids
+
+
+def descends_from(process, roots, snapshot):
+    while process.parent in snapshot:
+        parent = snapshot[process.parent]
+        if parent.started > process.started or parent.pid == process.pid:
+            break
+        if parent.pid in roots:
+            return True
+        process = parent
+    return False
+
+
+class State:
+    """Serialize invocations for an executable and retain launch provenance."""
+
+    def __init__(self, target):
+        state_home = os.environ.get("XDG_STATE_HOME")
+        base = Path(state_home) if state_home else Path.home() / ".local" / "state"
+        self.directory = base / "atoggle2"
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if self.directory.is_symlink() or self.directory.stat().st_uid != UID:
+            raise ToggleError(f"invalid state directory {self.directory}")
+        lock_key = self.digest(target.key[0])
+        self.lock = self.directory / f"{lock_key}.lock"
+        self.path = self.directory / f"{lock_key}.json"
+        self.variant = self.digest(target.key[1:])
+        self.any_arguments = len(target.key) == 1
+        self.boot = (PROC / "sys/kernel/random/boot_id").read_text().strip()
+        self.sessions = {}
+
+    @staticmethod
+    def digest(value):
+        return hashlib.sha256(os.fsencode(repr(value))).hexdigest()
+
+    def __enter__(self):
+        lock_fd = os.open(self.lock, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        self.lock_file = os.fdopen(lock_fd, "w")
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+            try:
+                saved = json.loads(self.path.read_text())
+                if saved["boot"] == self.boot:
+                    self.sessions = {
+                        int(session): (variant, token)
+                        for session, (variant, token) in saved["sessions"].items()
+                        if isinstance(token, str)
+                    }
+            except (FileNotFoundError, ValueError, KeyError, AttributeError, TypeError):
+                pass
+        except BaseException:
+            self.lock_file.close()
+            raise
+        return self
+
+    def __exit__(self, *_):
+        self.lock_file.close()
+
+    def groups(self, snapshot):
+        by_session = {}
+        for process in snapshot.values():
+            by_session.setdefault(process.session, []).append(process)
+        groups = {}
+        live = {}
+        for session, (variant, token) in self.sessions.items():
+            members = [
+                process for process in by_session.get(session, [])
+                if has_launch_token(process, token)
+            ]
+            if members:
+                live[session] = variant, token
+                if self.any_arguments or variant == self.variant:
+                    groups[session] = members
+        self.sessions = live
+        return groups
+
+    def save(self):
+        if not self.sessions:
+            self.path.unlink(missing_ok=True)
+            return
+        fd, path = tempfile.mkstemp(dir=self.directory)
+        try:
+            with os.fdopen(fd, "w") as file:
+                json.dump({"boot": self.boot, "sessions": self.sessions}, file)
+            os.replace(path, self.path)
+        finally:
+            Path(path).unlink(missing_ok=True)
+
+
+@dataclass
+class Group:
+    main: list[Process] = field(default_factory=list)
+    dialogs: list[Process] = field(default_factory=list)
+    sandbox_children: list[Process] = field(default_factory=list)
+
+    @property
+    def owners(self):
+        return self.main + self.dialogs + self.sandbox_children
+
+
+def matching_groups(target, snapshot, sessions, sandbox_roots=None):
+    executables = {pid: executable_of(process) for pid, process in snapshot.items()}
+    roots = {
+        pid for pid, process in snapshot.items() if matches_target(process, target, executables[pid])
+    }
+    if sandbox_roots is not None:
+        roots.update(sandbox_roots & snapshot.keys())
+    session_groups = {
+        process.pid: session for session, members in sessions.items() for process in members
+    }
+    groups = {}
+    for pid in roots:
+        process = snapshot[pid]
+        # Known launches share a group. Independently started targets stay separate.
+        group = groups.setdefault(session_groups.get(pid, pid), Group())
+        group.main.append(process)
+        if sandbox_roots is not None:
+            group.sandbox_children.extend(
+                candidate for candidate in snapshot.values()
+                if descends_from(candidate, {pid}, snapshot)
+            )
+    yad = shutil.which("yad")
+    if yad and not target.default and not target.flatpak_app:
+        yad = os.path.realpath(yad)
+        for pid, executable in executables.items():
+            if executable != yad or pid in roots:
+                continue
+            if pid in session_groups:
+                group = groups.setdefault(session_groups[pid], Group())
+                group.dialogs.append(snapshot[pid])
+            else:
+                for group in groups.values():
+                    if descends_from(snapshot[pid], {process.pid for process in group.main}, snapshot):
+                        group.dialogs.append(snapshot[pid])
+                        break
+    return list(groups.values())
+
+
+@dataclass(frozen=True)
+class Window:
+    id: str
+    pid: int
+    title: str
+
+
+def windows():
+    result = []
+    for row in run_tool(["wmctrl", "-lpx"]).splitlines():
+        columns = row.split(None, 5)
+        if len(columns) < 5:
+            continue
+        try:
+            window_id = f"0x{int(columns[0], 16):08x}"
+            pid = int(columns[2])
+        except ValueError:
+            continue
+        result.append(Window(window_id, pid, columns[5] if len(columns) == 6 else ""))
+    return result
+
+
+def titled_windows(candidates, title):
+    if title is None:
+        return candidates
+    needle = title.strip().casefold()
+    exact = [window for window in candidates if window.title.strip().casefold() == needle]
+    return exact or [window for window in candidates if needle in window.title.casefold()]
+
+
+def checked_windows(candidates, owners):
+    return [window for window in candidates if window.pid in owners and same_process(owners[window.pid])]
+
+
+def choose_running(groups, title, debug):
+    owners = {process.pid: process for group in groups for process in group.owners}
+    if not title or not owners:
+        return groups, None
+    listed = checked_windows(windows(), owners)
+    selected = titled_windows(listed, title)
+    debug(f"title {title!r} matched {[window.id for window in selected]}")
+    if not selected:
+        if not listed:
+            raise ToggleError(f"target process exists, but its window title could not be verified: {title!r}")
+        return [], None
+    if len(selected) != 1:
+        raise ToggleError(f"multiple verified windows match {title!r}")
+    window = selected[0]
+    group = next(group for group in groups if window.pid in {p.pid for p in group.owners})
+    group_pids = {process.pid for process in group.owners}
+    if any(other.id != window.id and other.pid in group_pids for other in listed):
+        # A dialog and another window can share a PID. Close only the selected window.
+        return [group], (window, owners[window.pid])
+    return [group], None
+
+
+def place_window(window, options):
+    for flag, state in (
+        ("-F", "fullscreen"), ("-Y", "sticky"), ("-O", "above"), ("-B", "below"),
+    ):
+        if flag in options.placement and (flag != "-B" or "-O" not in options.placement):
+            run_tool(["wmctrl", "-i", "-r", window.id, "-b", f"add,{state}"])
+    if "-H" in options.placement:
+        run_tool(["xdotool", "windowminimize", window.id])
+
+
+def signal_process(process):
+    """Send TERM only to the process from the verified snapshot."""
+    if not same_process(process):
+        return
+    try:
+        pidfd = os.pidfd_open(process.pid)
+    except ProcessLookupError:
+        return
+    except (AttributeError, OSError) as error:
+        raise ToggleError(f"cannot obtain a safe process handle for PID {process.pid}: {error}") from error
+    try:
+        if same_process(process):
+            signal.pidfd_send_signal(pidfd, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    finally:
+        os.close(pidfd)
+
+
+def stop(groups, window_only, debug):
+    if window_only:
+        window, owner = window_only
+        if window in windows() and same_process(owner):
+            run_tool(["wmctrl", "-i", "-c", window.id])
+        deadline = time.monotonic() + STOP_TIMEOUT
+        while same_process(owner) and any(item.id == window.id and item.pid == window.pid for item in windows()):
+            if time.monotonic() >= deadline:
+                raise ToggleError(f"window {window.id} did not close")
+            time.sleep(POLL_INTERVAL)
+        return
+
+    # Stop the verified launchers and their YAD dialogs, without touching other children.
+    owners = {process.pid: process for group in groups for process in group.main + group.dialogs}
+    debug(f"stopping verified PIDs {sorted(owners)}")
+    for process in owners.values():
+        signal_process(process)
+    deadline = time.monotonic() + STOP_TIMEOUT
+    while any(same_process(process) for process in owners.values()):
+        if time.monotonic() >= deadline:
+            remaining = [process.pid for process in owners.values() if same_process(process)]
+            raise ToggleError(f"target did not stop after SIGTERM (PIDs: {remaining})")
+        time.sleep(POLL_INTERVAL)
+
+
+def set_conky_autostart(enabled):
+    config_home = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(config_home) if config_home else Path.home() / ".config"
+    path = base / "autostart" / "conky.desktop"
+    if not path.is_file():
+        return
+    content = path.read_bytes()
+    lines = content.splitlines(keepends=True)
+    value = b"false" if enabled else b"true"
+    entry = False
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith(b"["):
+            entry = stripped == b"[Desktop Entry]"
+        if entry and stripped.startswith(b"Hidden="):
+            ending = b"\r\n" if line.endswith(b"\r\n") else b"\n" if line.endswith(b"\n") else b""
+            lines[index] = b"Hidden=" + value + ending
+            break
+    else:
+        start = next((i for i, line in enumerate(lines) if line.strip() == b"[Desktop Entry]"), None)
+        if start is None:
+            raise ToggleError(f"{path} has no [Desktop Entry] section")
+        ending = b"\r\n" if lines[start].endswith(b"\r\n") else b"\n"
+        if not lines[start].endswith(b"\n"):
+            lines[start] += ending
+        lines.insert(start + 1, b"Hidden=" + value + ending)
+    updated = b"".join(lines)
+    if updated != content:
+        destination = path.resolve(strict=True)
+        fd, temporary = tempfile.mkstemp(dir=destination.parent)
+        try:
+            with os.fdopen(fd, "wb") as file:
+                os.fchmod(file.fileno(), destination.stat().st_mode & 0o777)
+                file.write(updated)
+            os.replace(temporary, destination)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+
+def launch_command(target):
+    if not target.default:
+        return target.argv
+    if target.conky_startup:
+        return "/bin/sh", target.conky_startup
+    if not target.executable:
+        raise ToggleError("Conky is missing and no ~/.conky/conky-startup.sh exists")
+    return (target.executable,)
+
+
+def start(target, options, state, debug):
+    command = launch_command(target)
+    before_windows = {window.id for window in windows()} if options.placement else set()
+    before_flatpak = flatpak_pids(target) if target.flatpak_app and options.placement else set()
+    debug(f"launching {shlex.join(command)}")
+    token = secrets.token_hex(16)
+    child = subprocess.Popen(
+        command, start_new_session=True, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        env={**os.environ, LAUNCH_VARIABLE: token},
+    )
+    yad = shutil.which("yad") if not target.default and not target.flatpak_app else None
+    yad = os.path.realpath(yad) if yad else None
+    deadline = time.monotonic() + (WINDOW_TIMEOUT if options.placement else 0.20)
+    window_count = 0
+    try:
+        while True:
+            if (status := child.poll()) not in (None, 0):
+                raise ToggleError(f"{command[0]} exited with status {status}")
+            snapshot = processes()
+            # The inherited token survives handoff when the wrapper exits between scans.
+            state.sessions[child.pid] = state.variant, token
+            sessions = state.groups(snapshot)
+            if options.placement:
+                members = sessions.get(child.pid, [])
+                owners = {}
+                for process in members:
+                    executable = executable_of(process)
+                    if executable == yad or matches_target(process, target, executable):
+                        owners[process.pid] = process
+                if target.flatpak_app:
+                    roots = flatpak_pids(target) - before_flatpak
+                    owners.update({
+                        pid: process for pid, process in snapshot.items()
+                        if pid in roots or descends_from(process, roots, snapshot)
+                    })
+                fresh = [window for window in windows() if window.id not in before_windows]
+                candidates = titled_windows(
+                    checked_windows(fresh, owners), options.placement_title or options.title,
+                )
+                window_count = len(candidates)
+                if window_count == 1:
+                    debug(f"placing window {candidates[0].id} ({candidates[0].title!r})")
+                    place_window(candidates[0], options)
+                    break
+            if time.monotonic() >= deadline:
+                if options.placement:
+                    if window_count > 1:
+                        raise ToggleError("multiple windows belong to the launch; use -s with a unique title")
+                    raise ToggleError("launched the command, but no matching new window could be verified")
+                break
+            time.sleep(POLL_INTERVAL)
+    finally:
+        state.save()
+    if target.default:
+        set_conky_autostart(True)
+
+
+def toggle(target, options, debug):
+    with State(target) as state:
+        if options.mode != "-N":
+            snapshot = processes()
+            sessions = state.groups(snapshot)
+            sandbox_roots = flatpak_pids(target) if target.flatpak_app else None
+            groups = matching_groups(target, snapshot, sessions, sandbox_roots)
+            debug(f"found {len(groups)} verified process group(s)")
+            if options.mode == "-n" and not options.stop_title and groups:
+                return 0
+            groups, window_only = choose_running(groups, options.stop_title, debug)
+            if groups:
+                if options.mode == "-n":
+                    return 0
+                stop(groups, window_only, debug)
+                state.groups(processes())
+                state.save()
+                if target.default:
+                    set_conky_autostart(False)
+                return 1
+            if options.mode == "-k":
+                state.save()
+                return 0
+        start(target, options, state, debug)
+        return 0
+
+
+def main(argv):
+    try:
+        options = parse_options(argv)
+        info = {
+            "-h": HELP,
+            "-e": EXAMPLES,
+            "-v": f"atoggle2 {VERSION}",
+            "-l": "GNU General Public License, version 2. https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+            "-o": "Asher Simcha, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix",
+        }
+        for flag, message in info.items():
+            if flag in options.information:
+                print(message.rstrip())
+                return 0
+        if "-D" in options.information:
+            for window in windows():
+                print(window.title)
+            return 0
+
+        def debug(message):
+            if options.debug:
+                print(f"atoggle2: {message}", file=sys.stderr)
+
+        return toggle(Target.from_options(options), options, debug)
+    except (ToggleError, getopt.GetoptError, OSError, ValueError) as error:
+        print(f"atoggle2: {error}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("atoggle2: interrupted", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
