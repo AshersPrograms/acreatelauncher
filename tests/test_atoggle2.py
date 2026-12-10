@@ -33,12 +33,13 @@ def register(pid, name):
     temporary.replace(entry)
 
 register(os.getpid(), name)
+child = None
 if name in {"examples", "detached-examples"}:
     child = subprocess.Popen([str(root / "bin/yad"), "20"])
     register(child.pid, "yad")
     if name == "detached-examples":
         sys.exit(0)
-while root.exists():
+while root.exists() and (child is None or child.poll() is None):
     time.sleep(0.1)
 """
 
@@ -46,33 +47,53 @@ WINDOW_MANAGER = """#!/usr/bin/env python3
 import json
 import os
 from pathlib import Path
+import signal
 import sys
 
 root = Path(os.environ["ATOGGLE_TEST_ROOT"])
 args = sys.argv[1:]
+windows = {
+    "kate": ("0x11000001", "kate.kate", "examples.sh — Kate"),
+    "firefox": (
+        "0x11000002",
+        "Navigator.firefox",
+        os.environ.get("ATOGGLE_TEST_FIREFOX_TITLE", "Examples — Firefox"),
+    ),
+    "yad": ("0x11000003", "yad.Yad", "Examples"),
+}
+rows = []
+for entry in sorted((root / "processes").glob("*.json")):
+    data = json.loads(entry.read_text())
+    pid = data["pid"]
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except FileNotFoundError:
+        continue
+    if state != "Z" and data["name"] in windows:
+        wid, cls, title = windows[data["name"]]
+        rows.append((wid, pid, cls, title, data["name"]))
+        if data["name"] == "yad" and os.environ.get("ATOGGLE_TEST_EXTRA_YAD_WINDOW"):
+            rows.append(("0x11000004", pid, cls, title, data["name"]))
+
 if any(arg.startswith("-l") for arg in args):
-    windows = {
-        "kate": ("0x11000001", "kate.kate", "examples.sh — Kate"),
-        "firefox": (
-            "0x11000002",
-            "Navigator.firefox",
-            os.environ.get("ATOGGLE_TEST_FIREFOX_TITLE", "Examples — Firefox"),
-        ),
-        "yad": ("0x11000003", "yad.Yad", "Examples"),
-    }
-    for entry in sorted((root / "processes").glob("*.json")):
-        data = json.loads(entry.read_text())
-        pid = data["pid"]
-        try:
-            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
-        except FileNotFoundError:
-            continue
-        if state != "Z" and data["name"] in windows:
-            wid, cls, title = windows[data["name"]]
-            print(f"{wid} 0 {pid} {cls} localhost {title}")
+    for wid, pid, cls, title, _ in rows:
+        print(f"{wid} 0 {pid} {cls} localhost {title}")
 else:
     with (root / "window-actions.jsonl").open("a") as actions:
         actions.write(json.dumps(args) + "\\n")
+    if "-c" in args and not os.environ.get("ATOGGLE_TEST_BLOCK_CLOSE"):
+        requested = args[args.index("-c") + 1]
+        for wid, pid, _, _, name in rows:
+            if wid != requested:
+                continue
+            fixture = os.fsencode(root / "bin" / name)
+            process = Path(f"/proc/{pid}")
+            try:
+                command = (process / "cmdline").read_bytes().split(b"\\0")
+                if fixture in command or os.readlink(os.fsencode(process / "exe")) == fixture:
+                    os.kill(pid, signal.SIGTERM)
+            except (ProcessLookupError, FileNotFoundError):
+                pass
 """
 
 
@@ -204,8 +225,26 @@ class AtoggleTest(unittest.TestCase):
 
         self.run_toggle("-p", str(examples), "-a", "-Y", "-s", "Examples", expected=1)
         self.wait_until(lambda: not self.alive(dialog["pid"]))
+        self.assertEqual(self.window_actions()[len(actions):], [["-i", "-c", "0x11000003"]])
         self.assertIsNone(kate.poll())
         self.assertIsNone(firefox.poll())
+
+    def test_graphical_stop_leaves_save_prompt_open(self):
+        running = self.start_fixture("firefox")
+        self.env["ATOGGLE_TEST_BLOCK_CLOSE"] = "1"
+
+        self.run_toggle("-kp", str(self.bin / "firefox"), expected=2)
+
+        self.assertEqual(self.window_actions(), [["-i", "-c", "0x11000002"]])
+        self.assertIsNone(running.poll())
+
+    def test_graphical_stop_requires_connection_to_display(self):
+        running = self.start_fixture("firefox")
+        self.fixture("wmctrl", "#!/bin/sh\necho 'cannot open display' >&2\nexit 1\n")
+
+        self.run_toggle("-kp", str(self.bin / "firefox"), expected=2)
+
+        self.assertIsNone(running.poll())
 
     def test_legacy_window_title_selector_does_not_change_launch_command(self):
         examples = self.fixture("examples")
@@ -247,6 +286,47 @@ class AtoggleTest(unittest.TestCase):
 
         self.run_toggle("-kp", str(app), expected=1)
         self.assertFalse(self.alive(dialog["pid"]))
+        self.assertEqual(self.window_actions(), [["-i", "-c", "0x11000003"]])
+
+    def test_status_reports_absence_and_verified_dialog_without_side_effects(self):
+        examples = self.fixture("examples")
+        self.native_fixture("yad")
+        firefox = self.start_fixture("firefox", "file:///tmp/examples.html")
+        self.env["ATOGGLE_TEST_FIREFOX_TITLE"] = "Examples"
+        args = ("-p", str(examples), "-s", "Examples")
+
+        absent = self.run_toggle("--status", *args, expected=1)
+        self.assertIn("State: absent", absent.stdout)
+        self.assertEqual(self.records("examples"), [])
+        self.run_toggle(*args)
+        self.wait_until(lambda: self.records("yad"))
+        dialog, = self.records("yad")
+        before = self.records()
+
+        running = self.run_toggle("--status", *args)
+        self.assertIn("State: running", running.stdout)
+        self.assertIn(str(examples), running.stdout)
+        self.assertRegex(running.stdout, rf"\b{dialog['pid']}\b")
+        self.assertIn("0x11000003", running.stdout)
+        self.assertNotIn("0x11000002", running.stdout)
+        self.assertEqual(self.window_actions(), [])
+        self.assertCountEqual(self.records(), before)
+        self.assertIsNone(firefox.poll())
+        self.assertTrue(self.alive(dialog["pid"]))
+
+    def test_status_reports_explicit_title_ambiguity(self):
+        examples = self.fixture("examples")
+        self.native_fixture("yad")
+        self.run_toggle("-p", str(examples))
+        self.wait_until(lambda: self.records("yad"))
+        self.env["ATOGGLE_TEST_EXTRA_YAD_WINDOW"] = "1"
+
+        without_title = self.run_toggle("--status", "-p", str(examples))
+        self.assertIn("0x11000003", without_title.stdout)
+        self.assertIn("0x11000004", without_title.stdout)
+        ambiguous = self.run_toggle("--status", "-p", str(examples), "-s", "Examples", expected=2)
+        self.assertRegex(ambiguous.stderr, r"(?i)multiple|ambiguous")
+        self.assertEqual(self.window_actions(), [])
 
     def test_placement_does_not_fall_back_to_preexisting_title(self):
         app = self.fixture("windowless")
@@ -274,6 +354,20 @@ class AtoggleTest(unittest.TestCase):
 
     def test_missing_executable_reports_failure(self):
         self.run_toggle("-N", "-p", str(self.bin / "does-not-exist"), expected=2)
+
+    def test_debug_preserves_stderr_from_early_launch_failure(self):
+        marker = "fixture launch failed on stderr"
+        app = self.fixture("fail-fast", f"#!/bin/sh\necho '{marker}' >&2\nexit 17\n")
+
+        failed = self.run_toggle("-d", "-p", str(app), expected=2)
+
+        self.assertIn(marker, failed.stderr)
+        log_line, = [
+            line for line in failed.stderr.splitlines() if "application stderr log: " in line
+        ]
+        path = Path(log_line.split("application stderr log: ", 1)[1])
+        self.assertTrue(path.is_relative_to(self.root / "state" / "atoggle2"))
+        self.assertIn(marker, path.read_text())
 
     def test_default_conky_toggles_mx_startup_and_updates_autostart(self):
         self.native_fixture("conky")

@@ -41,6 +41,10 @@ single-instance behavior may still reuse an existing process.
 .TP
 .B \-k
 Stop the program if it is running. Return 0 if it is already absent.
+Verified X11 windows receive a close request so that the application can
+handle unsaved work. If a window stays open, the request is not followed by a
+signal to its process. Verified background applications and Conky are stopped
+with SIGTERM.
 Choose at most one of
 .BR \-k ,
 .BR \-n ,
@@ -81,7 +85,15 @@ List current window titles for use with
 .BR \-s .
 .TP
 .B \-d
-Print diagnostic information.
+Print diagnostic information. A debug launch stores application stderr in a
+private startup log and prints its path. An early launch error also shows the
+end of the log.
+.TP
+.B \-\-status
+Report the target, verified processes and window titles, and the selected
+window when there is only one match. This option does not launch, stop, or
+raise the application. Its exit status is 0 when the target is running, 1 when
+it is absent, and 2 on an error.
 .TP
 .B \-e
 Show examples.
@@ -122,6 +134,9 @@ when it starts.
 .TP
 .B "atoggle2 \-p flatpak \-a 'run net.pcsx2.PCSX2'"
 Toggle the named Flatpak application.
+.TP
+.B "atoggle2 \-\-status \-p /usr/bin/examples \-s 'Examples'"
+Inspect the running application and its matching window.
 .SH MATCHING
 Process matching uses executable identity or a recognized interpreter's script
 operand. YAD dialogs can also be matched to their launcher.
@@ -141,7 +156,7 @@ The existing Conky autostart file, if present. With
 set, its autostart directory is used.
 .TP
 .I ~/.local/state/atoggle2
-Launch records and locks. With
+Launch records, locks, and stderr logs from debug launches. With
 .B XDG_STATE_HOME
 set, records are kept under that directory instead.
 .SH SEE ALSO

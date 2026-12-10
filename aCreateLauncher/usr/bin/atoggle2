@@ -47,7 +47,8 @@ With no -p option, toggle Conky and update its existing desktop autostart file.
   -H           Start minimized
   -Y           Make the window sticky across desktops
   -D           List X11 window titles
-  -d           Write diagnostic information to stderr
+  -d           Print diagnostics and log application startup errors
+  --status     Report the verified processes and windows without changing them
   -e           Show examples
   -h           Show help
   -l           Show license
@@ -56,6 +57,7 @@ With no -p option, toggle Conky and update its existing desktop autostart file.
 
 Exit status: 0 started, already running with -n, or no target with -k
              1 stopped, 2 error
+With --status: 0 running, 1 absent, 2 error
 """
 
 EXAMPLES = """atoggle2
@@ -68,6 +70,7 @@ atoggle2 -O -p /usr/bin/examples -a '-Y' -s 'Examples'
 atoggle2 -O -p /usr/bin/examples -a '-Y' -s yad -S 'Examples'
 atoggle2 -p flatpak -a "run --command=Fusion com.carpeludum.KegaFusion '/home/user/My Game.bin'"
 atoggle2 -D
+atoggle2 --status -p /usr/bin/examples -a '-Y' -s 'Examples'
 """
 
 
@@ -99,7 +102,9 @@ class Options:
 
 
 def parse_options(argv):
-    flags, leftover = getopt.getopt(argv, "a:BdDeFhHklnNoOp:s:S:vY", ["help", "version"])
+    flags, leftover = getopt.getopt(
+        argv, "a:BdDeFhHklnNoOp:s:S:vY", ["help", "status", "version"],
+    )
     if leftover:
         raise ToggleError(f"unexpected positional argument {leftover[0]!r}")
     options = Options()
@@ -340,9 +345,6 @@ class State:
         state_home = os.environ.get("XDG_STATE_HOME")
         base = Path(state_home) if state_home else Path.home() / ".local" / "state"
         self.directory = base / "atoggle2"
-        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if self.directory.is_symlink() or self.directory.stat().st_uid != UID:
-            raise ToggleError(f"invalid state directory {self.directory}")
         lock_key = self.digest(target.key[0])
         self.lock = self.directory / f"{lock_key}.lock"
         self.path = self.directory / f"{lock_key}.json"
@@ -355,21 +357,29 @@ class State:
     def digest(value):
         return hashlib.sha256(os.fsencode(repr(value))).hexdigest()
 
+    def load(self):
+        try:
+            if self.directory.is_symlink() or self.directory.stat().st_uid != UID:
+                raise ToggleError(f"invalid state directory {self.directory}")
+            saved = json.loads(self.path.read_text())
+            if saved["boot"] == self.boot:
+                self.sessions = {
+                    int(session): (variant, token)
+                    for session, (variant, token) in saved["sessions"].items()
+                    if isinstance(token, str)
+                }
+        except (FileNotFoundError, ValueError, KeyError, AttributeError, TypeError):
+            pass
+
     def __enter__(self):
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if self.directory.is_symlink() or self.directory.stat().st_uid != UID:
+            raise ToggleError(f"invalid state directory {self.directory}")
         lock_fd = os.open(self.lock, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
         self.lock_file = os.fdopen(lock_fd, "w")
         try:
             fcntl.flock(lock_fd, fcntl.LOCK_EX)
-            try:
-                saved = json.loads(self.path.read_text())
-                if saved["boot"] == self.boot:
-                    self.sessions = {
-                        int(session): (variant, token)
-                        for session, (variant, token) in saved["sessions"].items()
-                        if isinstance(token, str)
-                    }
-            except (FileNotFoundError, ValueError, KeyError, AttributeError, TypeError):
-                pass
+            self.load()
         except BaseException:
             self.lock_file.close()
             raise
@@ -561,27 +571,64 @@ def signal_process(process):
         os.close(pidfd)
 
 
-def stop(groups, window_only, debug):
+def display_is_unobservable(process):
+    try:
+        environment = (PROC / str(process.pid) / "environ").read_bytes().split(b"\0")
+    except OSError:
+        return same_process(process)
+    display = os.fsencode(os.environ.get("DISPLAY", ""))
+    # :0 and :0.0 refer to the same X server.
+    display = re.sub(rb"(?:\.[0-9]+)$", b"", display)
+    for entry in environment:
+        key, _, value = entry.partition(b"=")
+        if value and key == b"WAYLAND_DISPLAY":
+            return True
+        if value and key == b"DISPLAY" and re.sub(rb"(?:\.[0-9]+)$", b"", value) != display:
+            return True
+    return False
+
+
+def stop(groups, window_only, conky, debug):
+    listed = windows() if not conky and os.environ.get("DISPLAY") else []
+    closing = {}
+    graphical = {}
+    background = {}
     if window_only:
         window, owner = window_only
-        if window in windows() and same_process(owner):
-            run_tool(["wmctrl", "-i", "-c", window.id])
-        deadline = time.monotonic() + STOP_TIMEOUT
-        while same_process(owner) and any(item.id == window.id and item.pid == window.pid for item in windows()):
-            if time.monotonic() >= deadline:
-                raise ToggleError(f"window {window.id} did not close")
-            time.sleep(POLL_INTERVAL)
-        return
+        if any(item.id == window.id and item.pid == window.pid for item in listed) and same_process(owner):
+            closing[window] = owner
+    else:
+        for group in groups:
+            owners = {process.pid: process for process in group.owners}
+            verified = checked_windows(listed, owners)
+            stoppable = {process.pid: process for process in group.main + group.dialogs}
+            if verified:
+                closing.update({window: owners[window.pid] for window in verified})
+                graphical.update(stoppable)
+            else:
+                if not conky and any(display_is_unobservable(process) for process in stoppable.values()):
+                    raise ToggleError("cannot verify windows on the target application's display")
+                background.update(stoppable)
 
-    # Stop the verified launchers and their YAD dialogs, without touching other children.
-    owners = {process.pid: process for group in groups for process in group.main + group.dialogs}
-    debug(f"stopping verified PIDs {sorted(owners)}")
-    for process in owners.values():
+    for window, owner in closing.items():
+        if same_process(owner):
+            debug(f"requesting close of window {window.id} ({window.title!r})")
+            run_tool(["wmctrl", "-i", "-c", window.id])
+    for process in background.values():
+        debug(f"sending SIGTERM to verified background PID {process.pid}")
         signal_process(process)
+
+    pending = {**graphical, **background}
     deadline = time.monotonic() + STOP_TIMEOUT
-    while any(same_process(process) for process in owners.values()):
+    while True:
+        remaining = [process.pid for process in pending.values() if same_process(process)]
+        waiting = {(window.id, window.pid) for window, owner in closing.items() if same_process(owner)}
+        open_windows = waiting.intersection((item.id, item.pid) for item in windows()) if waiting else set()
+        if not remaining and not open_windows:
+            return
         if time.monotonic() >= deadline:
-            remaining = [process.pid for process in owners.values() if same_process(process)]
+            if closing:
+                raise ToggleError("the application has not exited after a close request; check for a save prompt or a background instance")
             raise ToggleError(f"target did not stop after SIGTERM (PIDs: {remaining})")
         time.sleep(POLL_INTERVAL)
 
@@ -641,11 +688,22 @@ def start(target, options, state, debug):
     before_flatpak = flatpak_pids(target) if target.flatpak_app and options.placement else set()
     debug(f"launching {shlex.join(command)}")
     token = secrets.token_hex(16)
-    child = subprocess.Popen(
-        command, start_new_session=True, stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        env={**os.environ, LAUNCH_VARIABLE: token},
-    )
+    log_path = None
+    stderr = subprocess.DEVNULL
+    if options.debug:
+        stderr, log_path = tempfile.mkstemp(
+            prefix="startup-", suffix=".log", dir=state.directory,
+        )
+        debug(f"application stderr log: {log_path}")
+    try:
+        child = subprocess.Popen(
+            command, start_new_session=True, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=stderr,
+            env={**os.environ, LAUNCH_VARIABLE: token},
+        )
+    finally:
+        if log_path:
+            os.close(stderr)
     yad = shutil.which("yad") if not target.default and not target.flatpak_app else None
     yad = os.path.realpath(yad) if yad else None
     deadline = time.monotonic() + (WINDOW_TIMEOUT if options.placement else 0.20)
@@ -653,6 +711,12 @@ def start(target, options, state, debug):
     try:
         while True:
             if (status := child.poll()) not in (None, 0):
+                if log_path:
+                    with open(log_path, "rb") as log:
+                        log.seek(max(0, os.fstat(log.fileno()).st_size - 4096))
+                        excerpt = log.read(4096).decode(errors="replace").strip()
+                    if excerpt:
+                        debug(f"application stderr:\n{excerpt}")
                 raise ToggleError(f"{command[0]} exited with status {status}")
             snapshot = processes()
             # The inherited token survives handoff when the wrapper exits between scans.
@@ -693,20 +757,63 @@ def start(target, options, state, debug):
         set_conky_autostart(True)
 
 
+def find_running(target, state):
+    snapshot = processes()
+    sessions = state.groups(snapshot)
+    sandbox_roots = flatpak_pids(target) if target.flatpak_app else None
+    return matching_groups(target, snapshot, sessions, sandbox_roots)
+
+
+def show_status(target, title):
+    state = State(target)
+    state.load()
+    groups = find_running(target, state)
+    print(f"Target: {shlex.join(target.argv)}")
+    if not groups:
+        print("State: absent")
+        return 1
+
+    print("State: running")
+    owners = {process.pid: process for group in groups for process in group.owners}
+    print("PIDs: " + ", ".join(str(pid) for pid in sorted(owners)))
+    for pid, process in sorted(owners.items()):
+        print(f"  {pid}: {executable_of(process) or '(executable unavailable)'}")
+    try:
+        listed = checked_windows(windows(), owners) if os.environ.get("DISPLAY") else []
+    except ToggleError as error:
+        if title:
+            raise
+        print(f"Windows unavailable ({error})")
+        return 0
+    for window in listed:
+        print(f"Window {window.id} (PID {window.pid}): {window.title!r}")
+    selected = titled_windows(listed, title)
+    if len(selected) == 1:
+        print(f"Selected window: {selected[0].id} {selected[0].title!r}")
+    elif len(selected) > 1:
+        if title:
+            raise ToggleError(f"multiple verified windows match {title!r}")
+        print("Multiple verified windows; use -s to select one.")
+    elif title and not listed:
+        raise ToggleError(f"target process exists, but its window title could not be verified: {title!r}")
+    elif title:
+        print(f"No verified windows match {title!r}.")
+    else:
+        print("No verified X11 windows.")
+    return 0
+
+
 def toggle(target, options, debug):
     with State(target) as state:
         if options.mode != "-N":
-            snapshot = processes()
-            sessions = state.groups(snapshot)
-            sandbox_roots = flatpak_pids(target) if target.flatpak_app else None
-            groups = matching_groups(target, snapshot, sessions, sandbox_roots)
+            groups = find_running(target, state)
             debug(f"found {len(groups)} verified process group(s)")
             if options.mode == "-n" and groups:
                 raise_running(groups, options.placement_title or options.title, debug)
                 return 0
             groups, window_only = choose_running(groups, options.stop_title, debug)
             if groups:
-                stop(groups, window_only, debug)
+                stop(groups, window_only, target.default, debug)
                 state.groups(processes())
                 state.save()
                 if target.default:
@@ -742,7 +849,10 @@ def main(argv):
             if options.debug:
                 print(f"atoggle2: {message}", file=sys.stderr)
 
-        return toggle(Target.from_options(options), options, debug)
+        target = Target.from_options(options)
+        if "--status" in options.information:
+            return show_status(target, options.placement_title or options.stop_title)
+        return toggle(target, options, debug)
     except (ToggleError, getopt.GetoptError, OSError, ValueError) as error:
         print(f"atoggle2: {error}", file=sys.stderr)
         return 2
