@@ -35,7 +35,7 @@ HELP = """Usage: atoggle2 [options]
 With no -p option, toggle Conky and update its existing desktop autostart file.
 
   -p COMMAND   Executable, path, or a command with short inline arguments
-  -a ARGS      Additional arguments using shell-style quoting, without shell evaluation
+  -a ARGS      An existing path or arguments using shell-style quoting
   -n           Start if absent, or bring the existing window to the front
   -N           Always launch the application
   -k           Stop the application if it is running
@@ -166,7 +166,10 @@ class Target:
         if not executable:
             raise ToggleError(f"executable not found: {words[0]}")
         for arguments in options.arguments:
-            words.extend(shlex.split(arguments))
+            if os.path.exists(arguments):
+                words.append(arguments)
+            else:
+                words.extend(shlex.split(arguments))
         words[0] = os.path.abspath(executable)
         canonical = os.path.realpath(executable)
         app = None

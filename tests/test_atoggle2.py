@@ -60,6 +60,7 @@ windows = {
         os.environ.get("ATOGGLE_TEST_FIREFOX_TITLE", "Examples — Firefox"),
     ),
     "yad": ("0x11000003", "yad.Yad", "Examples"),
+    "elnisig": ("0x11000005", "elnisig.Elnisig", "Elnisig Game Hub"),
 }
 rows = []
 for entry in sorted((root / "processes").glob("*.json")):
@@ -71,6 +72,8 @@ for entry in sorted((root / "processes").glob("*.json")):
         continue
     if state != "Z" and data["name"] in windows:
         wid, cls, title = windows[data["name"]]
+        if data["name"] == "elnisig":
+            wid = f"0x{pid:08x}"
         rows.append((wid, pid, cls, title, data["name"]))
         if data["name"] == "yad" and os.environ.get("ATOGGLE_TEST_EXTRA_YAD_WINDOW"):
             rows.append(("0x11000004", pid, cls, title, data["name"]))
@@ -277,6 +280,22 @@ class AtoggleTest(unittest.TestCase):
                 for action in self.window_actions()
             )
         )
+
+    def test_launch_and_place_with_a_directory_containing_spaces(self):
+        self.fixture("elnisig")
+        directory = self.root / "5.0 TB Seagate" / "games" / "Nintendo"
+        directory.mkdir(parents=True)
+        argument = str(directory) + "/"
+
+        self.run_toggle("-O", "-p", "elnisig", "-a", argument)
+        self.run_toggle("-N", "-O", "-p", "elnisig", "-a", argument, "-S", "Elnisig Game Hub")
+
+        records = self.records("elnisig")
+        self.assertEqual([record["args"] for record in records], [[argument]] * 2)
+        self.assertCountEqual(self.window_actions(), [
+            ["-i", "-r", f"0x{record['pid']:08x}", "-b", "add,above"]
+            for record in records
+        ])
 
     def test_single_instance_activates_verified_existing_dialog(self):
         examples = self.fixture("examples")
