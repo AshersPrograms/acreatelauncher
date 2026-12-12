@@ -2,47 +2,28 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QDebug>
-#include <QMessageBox>
-#include <QFile>
 
-QT_BEGIN_NAMESPACE
+#include <memory>
+
 namespace Ui { class MainWindow; }
-QT_END_NAMESPACE
 
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
-    ~MainWindow();
-
-private slots:
-    void on_checkBox_toggle_clicked(bool checked);
-
-    void on_checkBox_One_Instance_clicked(bool checked);
-
-    void on_checkBox_Turn_Off_clicked(bool checked);
-
-    void on_checkBox_OnTop_clicked(bool checked);
-
-    void on_checkBox_BelowOthers_clicked(bool checked);
-
-    void on_checkBox_Minimized_clicked(bool checked);
-
-    void on_checkBox_fullscreen_clicked(bool checked);
-
-    void on_checkBox_sticky_clicked(bool checked);
-
-    void on_pushButton_Create_clicked();
-
-    void on_checkBox_yad_interface_clicked(bool checked);
+    explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
 
 private:
-    Ui::MainWindow *ui;
+    void findCommand();
+    void findWorkingDirectory();
+    void findIcon();
+    void findWindowTitle();
+    void showHelp();
+    void createLauncher();
 
-    QString Program_Atoggle="atoggle";
-
+    std::unique_ptr<Ui::MainWindow> ui;
 };
-#endif // MAINWINDOW_H
+
+#endif
