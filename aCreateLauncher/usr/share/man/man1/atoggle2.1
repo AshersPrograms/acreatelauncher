@@ -142,6 +142,7 @@ Inspect the running application and its matching window.
 Process matching uses executable identity or a recognized interpreter's script
 operand. YAD dialogs can also be matched to their launcher.
 Window placement requires a newly opened window with a verified owner.
+Flatpak window ownership uses the host client PID from X-Resource 1.2.
 A matching title alone does not qualify a window.
 Applications that delegate to a pre-existing process may open a window that
 cannot be attributed to the launch. In that case placement returns an error.

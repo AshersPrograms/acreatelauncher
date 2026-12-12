@@ -5,6 +5,7 @@ Based on atoggle by Asher Simcha and the antiX/MX Conky toggle.
 SPDX-License-Identifier: GPL-2.0-only
 """
 
+import ctypes as C
 import fcntl
 import getopt
 import hashlib
@@ -20,6 +21,7 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 
@@ -492,7 +494,65 @@ class Window:
     title: str
 
 
-def windows():
+class XClientIdSpec(C.Structure):
+    _fields_ = [("client", C.c_ulong), ("mask", C.c_uint)]
+
+
+class XClientIdValue(C.Structure):
+    _fields_ = [("spec", XClientIdSpec), ("length", C.c_long), ("value", C.c_void_p)]
+
+
+def x11_client_pids(window_ids):
+    """Read host PIDs from X-Resource rather than sandbox-local _NET_WM_PID."""
+    try:
+        x11 = C.CDLL("libX11.so.6")
+        xres = C.CDLL("libXRes.so.1")
+    except OSError as error:
+        raise ToggleError(f"cannot verify Flatpak window ownership: {error}") from error
+
+    value_pointer = C.POINTER(XClientIdValue)
+    x11.XOpenDisplay.argtypes = [C.c_char_p]
+    x11.XOpenDisplay.restype = C.c_void_p
+    x11.XCloseDisplay.argtypes = [C.c_void_p]
+    xres.XResQueryVersion.argtypes = [C.c_void_p, C.POINTER(C.c_int), C.POINTER(C.c_int)]
+    xres.XResQueryClientIds.argtypes = [
+        C.c_void_p, C.c_long, C.POINTER(XClientIdSpec),
+        C.POINTER(C.c_long), C.POINTER(value_pointer),
+    ]
+    xres.XResGetClientPid.argtypes = [value_pointer]
+    xres.XResClientIdsDestroy.argtypes = [C.c_long, value_pointer]
+    xres.XResClientIdsDestroy.restype = None
+
+    display = x11.XOpenDisplay(None)
+    if not display:
+        raise ToggleError("cannot open the X11 display to verify Flatpak windows")
+    try:
+        major, minor = C.c_int(), C.c_int()
+        if not xres.XResQueryVersion(display, C.byref(major), C.byref(minor)) or (
+            major.value, minor.value
+        ) < (1, 2):
+            raise ToggleError("Flatpak window verification needs X-Resource 1.2")
+
+        pids = {}
+        local_client_pid_mask = 1 << 1
+        for window_id in window_ids:
+            spec = XClientIdSpec(int(window_id, 16), local_client_pid_mask)
+            count, ids = C.c_long(), value_pointer()
+            xres.XResQueryClientIds(display, 1, C.byref(spec), C.byref(count), C.byref(ids))
+            if ids:
+                try:
+                    for index in range(count.value):
+                        pid = xres.XResGetClientPid(C.byref(ids[index]))
+                        if pid > 0:
+                            pids[window_id] = pid
+                finally:
+                    xres.XResClientIdsDestroy(count, ids)
+        return pids
+    finally:
+        x11.XCloseDisplay(display)
+
+
+def windows(*, flatpak=False):
     result = []
     for row in run_tool(["wmctrl", "-lpx"]).splitlines():
         columns = row.split(None, 5)
@@ -504,6 +564,9 @@ def windows():
         except ValueError:
             continue
         result.append(Window(window_id, pid, columns[5] if len(columns) == 6 else ""))
+    if flatpak and result:
+        pids = x11_client_pids([window.id for window in result])
+        return [Window(window.id, pids.get(window.id, 0), window.title) for window in result]
     return result
 
 
@@ -519,10 +582,10 @@ def checked_windows(candidates, owners):
     return [window for window in candidates if window.pid in owners and same_process(owners[window.pid])]
 
 
-def raise_running(groups, title, debug):
+def raise_running(groups, title, debug, list_windows):
     owners = {process.pid: process for group in groups for process in group.owners}
     try:
-        listed = checked_windows(windows(), owners)
+        listed = checked_windows(list_windows(), owners)
     except ToggleError as error:
         debug(f"application is running; window list unavailable ({error})")
         return
@@ -537,11 +600,11 @@ def raise_running(groups, title, debug):
     run_tool(["wmctrl", "-i", "-a", window.id])
 
 
-def choose_running(groups, title, debug):
+def choose_running(groups, title, debug, list_windows):
     owners = {process.pid: process for group in groups for process in group.owners}
     if not title or not owners:
         return groups, None
-    listed = checked_windows(windows(), owners)
+    listed = checked_windows(list_windows(), owners)
     selected = titled_windows(listed, title)
     debug(f"title {title!r} matched {[window.id for window in selected]}")
     if not selected:
@@ -605,8 +668,8 @@ def display_is_unobservable(process):
     return False
 
 
-def stop(groups, window_only, direct, debug):
-    listed = windows() if not direct and os.environ.get("DISPLAY") else []
+def stop(groups, window_only, direct, debug, list_windows=windows):
+    listed = list_windows() if not direct and os.environ.get("DISPLAY") else []
     closing = {}
     graphical = {}
     background = {}
@@ -640,7 +703,7 @@ def stop(groups, window_only, direct, debug):
     while True:
         remaining = [process.pid for process in pending.values() if same_process(process)]
         waiting = {(window.id, window.pid) for window, owner in closing.items() if same_process(owner)}
-        open_windows = waiting.intersection((item.id, item.pid) for item in windows()) if waiting else set()
+        open_windows = waiting.intersection((item.id, item.pid) for item in list_windows()) if waiting else set()
         if not remaining and not open_windows:
             return
         if time.monotonic() >= deadline:
@@ -713,7 +776,7 @@ def launch_command(target):
     return (target.executable,)
 
 
-def start(target, options, state, debug):
+def start(target, options, state, debug, list_windows):
     command = launch_command(target)
     before_windows = {window.id for window in windows()} if options.placement else set()
     before_flatpak = flatpak_pids(target) if target.flatpak_app and options.placement else set()
@@ -766,7 +829,10 @@ def start(target, options, state, debug):
                         pid: process for pid, process in snapshot.items()
                         if pid in roots or descends_from(process, roots, snapshot)
                     })
-                fresh = [window for window in windows() if window.id not in before_windows]
+                fresh = [
+                    window for window in list_windows()
+                    if window.id not in before_windows
+                ]
                 candidates = titled_windows(
                     checked_windows(fresh, owners), options.placement_title or options.title,
                 )
@@ -810,7 +876,9 @@ def show_status(target, title):
     for pid, process in sorted(owners.items()):
         print(f"  {pid}: {executable_of(process) or '(executable unavailable)'}")
     try:
-        listed = checked_windows(windows(), owners) if os.environ.get("DISPLAY") else []
+        listed = []
+        if os.environ.get("DISPLAY"):
+            listed = checked_windows(windows(flatpak=bool(target.flatpak_app)), owners)
     except ToggleError as error:
         if title:
             raise
@@ -835,19 +903,20 @@ def show_status(target, title):
 
 
 def toggle(target, options, debug):
+    list_windows = partial(windows, flatpak=True) if target.flatpak_app else windows
     with State(target) as state:
         if options.mode != "-N":
             groups = find_running(target, state)
             debug(f"found {len(groups)} verified process group(s)")
             if options.mode == "-n" and groups:
-                raise_running(groups, options.placement_title or options.title, debug)
+                raise_running(groups, options.placement_title or options.title, debug, list_windows)
                 return 0
-            groups, window_only = choose_running(groups, options.stop_title, debug)
+            groups, window_only = choose_running(groups, options.stop_title, debug, list_windows)
             if groups:
                 if (backend_paths := target.synergy_backends) and not options.stop_title:
                     stop_synergy(groups, backend_paths, debug)
                 else:
-                    stop(groups, window_only, target.default, debug)
+                    stop(groups, window_only, target.default, debug, list_windows)
                 state.groups(processes())
                 state.save()
                 if target.default:
@@ -856,7 +925,7 @@ def toggle(target, options, debug):
             if options.mode == "-k":
                 state.save()
                 return 0
-        start(target, options, state, debug)
+        start(target, options, state, debug, list_windows)
         return 0
 
 

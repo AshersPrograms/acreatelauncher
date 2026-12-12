@@ -4,12 +4,14 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import signal
 import subprocess
 import tempfile
 import time
 import unittest
+from unittest.mock import Mock, patch
 
 
 ATOGGLE = Path(__file__).resolve().parents[1] / "aCreateLauncher/usr/bin/atoggle2"
@@ -98,6 +100,21 @@ else:
             except (ProcessLookupError, FileNotFoundError):
                 pass
 """
+
+
+class FlatpakWindowTest(unittest.TestCase):
+    def test_flatpak_windows_use_x11_client_pid_instead_of_sandbox_pid(self):
+        module = runpy.run_path(str(ATOGGLE))
+        list_windows = module["windows"]
+        run_tool = Mock(return_value=(
+            "0x06c00003 0 2 cashdays.cashdays localhost Cashdays\n"
+            "0x06c00004 0 9001 other.Other localhost Other window\n"
+        ))
+        client_pids = Mock(return_value={"0x06c00003": 9001})
+        with patch.dict(list_windows.__globals__, run_tool=run_tool, x11_client_pids=client_pids):
+            self.assertEqual([window.pid for window in list_windows(flatpak=True)], [9001, 0])
+            self.assertEqual([window.pid for window in list_windows()], [2, 9001])
+        client_pids.assert_called_once_with(["0x06c00003", "0x06c00004"])
 
 
 class AtoggleTest(unittest.TestCase):
