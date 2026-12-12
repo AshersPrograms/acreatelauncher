@@ -16,10 +16,14 @@ struct DesktopEntry
     bool terminal = false;
     bool startupNotify = false;
 
+    QString execValue() const;
     QByteArray serialize() const;
 };
 
+QString escapeDesktopValue(QString value);
+QString unescapeDesktopValue(QStringView value);
 bool parseCommand(const QString &text, QStringList &arguments);
+bool unwrapToggleCommand(QStringList &command, const QString &workingDirectory);
 QString quoteCommandArgument(const QString &argument);
 
 #endif

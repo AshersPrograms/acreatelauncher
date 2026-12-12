@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=A Create Launcher (Qt 6)
+Comment=Create desktop application launchers
+Exec=acreatelauncher_qt6
+Icon=acreatelauncher-qt6
+Terminal=false
+Categories=Utility;
+Keywords=launcher;shortcut;desktop;

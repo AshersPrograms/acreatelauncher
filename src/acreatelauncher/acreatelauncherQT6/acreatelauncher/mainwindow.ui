@@ -3,26 +3,45 @@
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
   <property name="geometry">
-   <rect><x>0</x><y>0</y><width>610</width><height>420</height></rect>
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>571</width>
+    <height>437</height>
+   </rect>
   </property>
-  <property name="windowTitle"><string>A Create Launcher</string></property>
+  <property name="windowTitle">
+   <string>A Create Launcher</string>
+  </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="mainLayout">
     <item>
      <layout class="QGridLayout" name="detailsLayout" columnstretch="0,1,0">
       <item row="0" column="0">
        <widget class="QLabel" name="label_ProperName">
-        <property name="text"><string>&amp;Name</string></property>
-        <property name="buddy"><cstring>lineEdit_ProperName</cstring></property>
+        <property name="text">
+         <string>&amp;Name</string>
+        </property>
+        <property name="buddy">
+         <cstring>lineEdit_ProperName</cstring>
+        </property>
        </widget>
       </item>
       <item row="0" column="1" colspan="2">
-       <widget class="QLineEdit" name="lineEdit_ProperName"/>
+       <widget class="QLineEdit" name="lineEdit_ProperName">
+        <property name="placeholderText">
+         <string>Enter a name or search installed apps</string>
+        </property>
+       </widget>
       </item>
       <item row="1" column="0">
        <widget class="QLabel" name="label_Comment">
-        <property name="text"><string>Co&amp;mment</string></property>
-        <property name="buddy"><cstring>lineEdit_Comment</cstring></property>
+        <property name="text">
+         <string>Co&amp;mment</string>
+        </property>
+        <property name="buddy">
+         <cstring>lineEdit_Comment</cstring>
+        </property>
        </widget>
       </item>
       <item row="1" column="1" colspan="2">
@@ -30,8 +49,12 @@
       </item>
       <item row="2" column="0">
        <widget class="QLabel" name="label_Command">
-        <property name="text"><string>&amp;Command</string></property>
-        <property name="buddy"><cstring>lineEdit_Command</cstring></property>
+        <property name="text">
+         <string>&amp;Command</string>
+        </property>
+        <property name="buddy">
+         <cstring>lineEdit_Command</cstring>
+        </property>
        </widget>
       </item>
       <item row="2" column="1">
@@ -39,14 +62,22 @@
       </item>
       <item row="2" column="2">
        <widget class="QPushButton" name="pushButton_Find_Command">
-        <property name="text"><string>Find…</string></property>
-        <property name="accessibleName"><string>Find an executable</string></property>
+        <property name="accessibleName">
+         <string>Find an executable</string>
+        </property>
+        <property name="text">
+         <string>Find…</string>
+        </property>
        </widget>
       </item>
       <item row="3" column="0">
        <widget class="QLabel" name="label_WorkingDirectory">
-        <property name="text"><string>&amp;Working Directory</string></property>
-        <property name="buddy"><cstring>lineEdit_Working_Directory</cstring></property>
+        <property name="text">
+         <string>&amp;Working Directory</string>
+        </property>
+        <property name="buddy">
+         <cstring>lineEdit_Working_Directory</cstring>
+        </property>
        </widget>
       </item>
       <item row="3" column="1">
@@ -54,41 +85,39 @@
       </item>
       <item row="3" column="2">
        <widget class="QPushButton" name="pushButton_Find_Working_Directory">
-        <property name="text"><string>Find…</string></property>
-        <property name="accessibleName"><string>Find a working directory</string></property>
+        <property name="accessibleName">
+         <string>Find a working directory</string>
+        </property>
+        <property name="text">
+         <string>Find…</string>
+        </property>
        </widget>
       </item>
       <item row="4" column="0">
        <widget class="QLabel" name="label_IconsLocation">
-        <property name="text"><string>&amp;Icon</string></property>
-        <property name="buddy"><cstring>lineEdit_Icons_Location</cstring></property>
+        <property name="text">
+         <string>&amp;Icon</string>
+        </property>
+        <property name="buddy">
+         <cstring>lineEdit_Icons_Location</cstring>
+        </property>
        </widget>
       </item>
       <item row="4" column="1">
-       <widget class="QLineEdit" name="lineEdit_Icons_Location"/>
+       <widget class="QLineEdit" name="lineEdit_Icons_Location">
+        <property name="placeholderText">
+         <string>Icon name or image path</string>
+        </property>
+       </widget>
       </item>
       <item row="4" column="2">
        <widget class="QPushButton" name="pushButton_Find_Icons_Location">
-        <property name="text"><string>Find…</string></property>
-        <property name="accessibleName"><string>Find an icon</string></property>
-       </widget>
-      </item>
-      <item row="5" column="0">
-       <widget class="QLabel" name="label_yad_Title_Name">
-        <property name="text"><string>Window &amp;title</string></property>
-        <property name="buddy"><cstring>lineEdit_yad_Title_Name</cstring></property>
-       </widget>
-      </item>
-      <item row="5" column="1">
-       <widget class="QLineEdit" name="lineEdit_yad_Title_Name">
-        <property name="placeholderText"><string>Optional</string></property>
-        <property name="toolTip"><string>Select an application window by its title</string></property>
-       </widget>
-      </item>
-      <item row="5" column="2">
-       <widget class="QPushButton" name="pushButton_yad_Test">
-        <property name="text"><string>Find…</string></property>
-        <property name="accessibleName"><string>Find an open X11 window title</string></property>
+        <property name="accessibleName">
+         <string>Find an icon</string>
+        </property>
+        <property name="text">
+         <string>Find…</string>
+        </property>
        </widget>
       </item>
      </layout>
@@ -97,21 +126,35 @@
      <layout class="QHBoxLayout" name="optionsLayout" stretch="1,1,1">
       <item>
        <widget class="QGroupBox" name="groupBox_Run_Time_Options">
-        <property name="title"><string>Run options</string></property>
+        <property name="title">
+         <string>Run options</string>
+        </property>
         <layout class="QVBoxLayout" name="runtimeLayout">
          <item>
           <widget class="QCheckBox" name="checkBox_Use_Startup_Notification">
-           <property name="text"><string>Use startup notification</string></property>
+           <property name="text">
+            <string>Use startup notification</string>
+           </property>
           </widget>
          </item>
          <item>
           <widget class="QCheckBox" name="checkBox_Run_In_Terminal">
-           <property name="text"><string>Run in Terminal</string></property>
+           <property name="text">
+            <string>Run in Terminal</string>
+           </property>
           </widget>
          </item>
          <item>
           <spacer name="runtimeSpacer">
-           <property name="orientation"><enum>Qt::Vertical</enum></property>
+           <property name="orientation">
+            <enum>Qt::Orientation::Vertical</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
           </spacer>
          </item>
         </layout>
@@ -119,26 +162,42 @@
       </item>
       <item>
        <widget class="QGroupBox" name="groupBox_Toggle_Options">
-        <property name="title"><string>Click behavior</string></property>
+        <property name="title">
+         <string>Click behavior</string>
+        </property>
         <layout class="QVBoxLayout" name="modesLayout">
          <item>
           <widget class="QCheckBox" name="checkBox_toggle">
-           <property name="text"><string>Toggle</string></property>
+           <property name="text">
+            <string>Toggle</string>
+           </property>
           </widget>
          </item>
          <item>
           <widget class="QCheckBox" name="checkBox_One_Instance">
-           <property name="text"><string>One Instance Only</string></property>
+           <property name="text">
+            <string>One Instance Only</string>
+           </property>
           </widget>
          </item>
          <item>
           <widget class="QCheckBox" name="checkBox_Turn_Off">
-           <property name="text"><string>Turn Off</string></property>
+           <property name="text">
+            <string>Turn Off</string>
+           </property>
           </widget>
          </item>
          <item>
           <spacer name="modesSpacer">
-           <property name="orientation"><enum>Qt::Vertical</enum></property>
+           <property name="orientation">
+            <enum>Qt::Orientation::Vertical</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
           </spacer>
          </item>
         </layout>
@@ -146,31 +205,43 @@
       </item>
       <item>
        <widget class="QGroupBox" name="groupBox_Start_Options">
-        <property name="title"><string>Start options</string></property>
+        <property name="title">
+         <string>Start options</string>
+        </property>
         <layout class="QVBoxLayout" name="placementLayout">
          <item>
           <widget class="QCheckBox" name="checkBox_OnTop">
-           <property name="text"><string>On Top</string></property>
+           <property name="text">
+            <string>On Top</string>
+           </property>
           </widget>
          </item>
          <item>
           <widget class="QCheckBox" name="checkBox_BelowOthers">
-           <property name="text"><string>Below Other Windows</string></property>
+           <property name="text">
+            <string>Below Other Windows</string>
+           </property>
           </widget>
          </item>
          <item>
           <widget class="QCheckBox" name="checkBox_Minimized">
-           <property name="text"><string>Minimized</string></property>
+           <property name="text">
+            <string>Minimized</string>
+           </property>
           </widget>
          </item>
          <item>
           <widget class="QCheckBox" name="checkBox_fullscreen">
-           <property name="text"><string>Full Screen</string></property>
+           <property name="text">
+            <string>Full Screen</string>
+           </property>
           </widget>
          </item>
          <item>
           <widget class="QCheckBox" name="checkBox_sticky">
-           <property name="text"><string>Sticky</string></property>
+           <property name="text">
+            <string>Sticky</string>
+           </property>
           </widget>
          </item>
         </layout>
@@ -182,27 +253,43 @@
      <layout class="QHBoxLayout" name="buttonsLayout">
       <item>
        <widget class="QPushButton" name="pushButton_Help">
-        <property name="text"><string>&amp;Help</string></property>
+        <property name="text">
+         <string>&amp;Help</string>
+        </property>
        </widget>
       </item>
       <item>
        <widget class="QPushButton" name="pushButton_About">
-        <property name="text"><string>&amp;About</string></property>
+        <property name="text">
+         <string>&amp;About</string>
+        </property>
        </widget>
       </item>
       <item>
        <spacer name="buttonSpacer">
-        <property name="orientation"><enum>Qt::Horizontal</enum></property>
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>0</width>
+          <height>0</height>
+         </size>
+        </property>
        </spacer>
       </item>
       <item>
        <widget class="QPushButton" name="pushButton_Quit">
-        <property name="text"><string>&amp;Quit</string></property>
+        <property name="text">
+         <string>&amp;Quit</string>
+        </property>
        </widget>
       </item>
       <item>
        <widget class="QPushButton" name="pushButton_Create">
-        <property name="text"><string>C&amp;reate</string></property>
+        <property name="text">
+         <string>C&amp;reate</string>
+        </property>
        </widget>
       </item>
      </layout>

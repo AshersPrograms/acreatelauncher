@@ -1,26 +1,40 @@
 #include "mainwindow.h"
 
+#include "applicationcatalog.h"
 #include "desktopentry.h"
+#include "iconcompletion.h"
 #include "ui_mainwindow.h"
 
-#include <QDialog>
-#include <QDialogButtonBox>
+#include <QCompleter>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontDatabase>
-#include <QInputDialog>
-#include <QLabel>
+#include <QIcon>
 #include <QMessageBox>
-#include <QPlainTextEdit>
 #include <QProcess>
-#include <QSaveFile>
+#include <QStandardItemModel>
 #include <QStandardPaths>
-#include <QVBoxLayout>
+#include <QUrl>
 
 #include <algorithm>
 
 namespace {
+
+constexpr int ApplicationSearchRole = Qt::UserRole + 1;
+constexpr int ApplicationIndexRole = Qt::UserRole + 2;
+const QString trustAttribute = QStringLiteral("metadata::xfce-exe-checksum");
+
+class ApplicationCompleter : public QCompleter
+{
+public:
+    using QCompleter::QCompleter;
+
+    QString pathFromIndex(const QModelIndex &index) const override
+    {
+        return index.data(Qt::DisplayRole).toString();
+    }
+};
 
 void showMessage(QWidget *parent, QMessageBox::Icon icon, const QString &title, const QString &text)
 {
@@ -29,18 +43,96 @@ void showMessage(QWidget *parent, QMessageBox::Icon icon, const QString &title, 
     message.exec();
 }
 
+QByteArray gioOutput(const QStringList &arguments)
+{
+    QProcess gio;
+    gio.start(QStringLiteral("gio"), arguments, QIODevice::ReadOnly);
+    if (!gio.waitForFinished(1500)) {
+        if (gio.state() != QProcess::NotRunning) {
+            gio.kill();
+            gio.waitForFinished(500);
+        }
+        return {};
+    }
+    if (gio.exitStatus() != QProcess::NormalExit || gio.exitCode() != 0)
+        return {};
+    return gio.readAllStandardOutput();
+}
+
+QByteArray launcherChecksum(const QByteArray &contents)
+{
+    return QCryptographicHash::hash(contents, QCryptographicHash::Sha256).toHex();
+}
+
+bool isTrustedLauncher(const QString &uri, const QByteArray &contents)
+{
+    const QByteArray attribute = trustAttribute.toUtf8() + ": " + launcherChecksum(contents);
+    const QByteArray attributes = gioOutput({QStringLiteral("info"), QStringLiteral("-a"), trustAttribute, uri});
+    for (const QByteArray &line : attributes.split('\n')) {
+        if (line.trimmed() == attribute)
+            return true;
+    }
+    return false;
+}
+
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>())
+    : MainWindow(LauncherInvocation{}, LauncherFile{}, parent)
+{
+}
+
+MainWindow::MainWindow(const LauncherInvocation &request, const LauncherFile &loadedDocument, QWidget *parent)
+    : QMainWindow(parent), ui(std::make_unique<Ui::MainWindow>()), invocation(request), document(loadedDocument),
+      type(document.isLoaded() ? document.fields().type : invocation.type),
+      commandUsesDesktopSyntax(invocation.mode != LauncherInvocation::Mode::Standalone)
 {
     ui->setupUi(this);
+    const bool application = type == LauncherType::Application;
+    const bool link = type == LauncherType::Link;
+    if (application)
+        setupApplicationCompletion();
+    installIconCompletion(ui->lineEdit_Icons_Location);
+
+    const auto &fields = document.fields();
+    ui->lineEdit_ProperName->setText(invocation.name.value_or(fields.name));
+    ui->lineEdit_Comment->setText(invocation.comment.value_or(fields.comment));
+    ui->lineEdit_Command->setText(link ? invocation.url.value_or(fields.url) : invocation.command.value_or(fields.command));
+    ui->lineEdit_Working_Directory->setText(fields.workingDirectory);
+    ui->lineEdit_Icons_Location->setText(invocation.icon.value_or(fields.icon));
+    ui->checkBox_Run_In_Terminal->setChecked(fields.terminal);
+    ui->checkBox_Use_Startup_Notification->setChecked(fields.startupNotify);
+
+    if (invocation.mode != LauncherInvocation::Mode::Standalone) {
+        ui->pushButton_Quit->setText(tr("Cancel"));
+        if (document.isLoaded())
+            ui->pushButton_Create->setText(tr("Save"));
+        if (link)
+            setWindowTitle(document.isLoaded() ? tr("Edit URL Link") : tr("Create URL Link"));
+        else if (!application)
+            setWindowTitle(document.isLoaded() ? tr("Edit Directory Entry") : tr("Create Directory Entry"));
+        else
+            setWindowTitle(document.isLoaded() ? tr("Edit Launcher") : tr("Create Launcher"));
+    }
+    if (link)
+        ui->label_Command->setText(tr("&URL"));
+    if (!application) {
+        ui->lineEdit_ProperName->setPlaceholderText({});
+        ui->label_Command->setVisible(link);
+        ui->lineEdit_Command->setVisible(link);
+        ui->label_WorkingDirectory->hide();
+        ui->lineEdit_Working_Directory->hide();
+        ui->pushButton_Find_Command->hide();
+        ui->pushButton_Find_Working_Directory->hide();
+        ui->groupBox_Run_Time_Options->hide();
+        ui->groupBox_Toggle_Options->hide();
+        ui->groupBox_Start_Options->hide();
+    }
 
     connect(ui->pushButton_Find_Command, &QPushButton::clicked, this, &MainWindow::findCommand);
     connect(ui->pushButton_Find_Working_Directory, &QPushButton::clicked,
             this, &MainWindow::findWorkingDirectory);
     connect(ui->pushButton_Find_Icons_Location, &QPushButton::clicked, this, &MainWindow::findIcon);
-    connect(ui->pushButton_yad_Test, &QPushButton::clicked, this, &MainWindow::findWindowTitle);
     connect(ui->pushButton_Help, &QPushButton::clicked, this, &MainWindow::showHelp);
     connect(ui->pushButton_About, &QPushButton::clicked, this, [this] {
         QMessageBox::about(this, tr("About A Create Launcher"),
@@ -85,6 +177,47 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow() = default;
 
+QString MainWindow::savedPath() const
+{
+    return savedFile;
+}
+
+void MainWindow::setupApplicationCompletion()
+{
+    const auto applications = loadApplicationCatalog();
+    auto *completer = new ApplicationCompleter(ui->lineEdit_ProperName);
+    auto *model = new QStandardItemModel(completer);
+    for (qsizetype index = 0; index < applications.size(); ++index) {
+        const auto &application = applications.at(index);
+        const QIcon icon = QDir::isAbsolutePath(application.icon) ? QIcon(application.icon)
+                                                                 : QIcon::fromTheme(application.icon);
+        auto *item = new QStandardItem(icon, application.name);
+        item->setData(application.name + u'\n' + application.comment, ApplicationSearchRole);
+        item->setData(index, ApplicationIndexRole);
+        item->setToolTip(application.comment.isEmpty() ? application.desktopId
+                            : application.comment + u'\n' + application.desktopId);
+        model->appendRow(item);
+    }
+
+    completer->setModel(model);
+    completer->setCompletionRole(ApplicationSearchRole);
+    completer->setCaseSensitivity(Qt::CaseInsensitive);
+    completer->setFilterMode(Qt::MatchContains);
+    ui->lineEdit_ProperName->setCompleter(completer);
+    connect(completer, qOverload<const QModelIndex &>(&QCompleter::activated), this,
+            [this, applications](const QModelIndex &index) {
+        const auto &application = applications.at(index.data(ApplicationIndexRole).toLongLong());
+        ui->lineEdit_ProperName->setText(application.name);
+        ui->lineEdit_Comment->setText(application.comment);
+        ui->lineEdit_Command->setText(application.command);
+        commandUsesDesktopSyntax = false;
+        ui->lineEdit_Working_Directory->setText(application.workingDirectory);
+        ui->lineEdit_Icons_Location->setText(application.icon);
+        ui->checkBox_Run_In_Terminal->setChecked(application.terminal);
+        ui->checkBox_Use_Startup_Notification->setChecked(application.startupNotify);
+    });
+}
+
 void MainWindow::findCommand()
 {
     const QString path = QFileDialog::getOpenFileName(this, tr("Choose an executable"),
@@ -96,6 +229,7 @@ void MainWindow::findCommand()
                     tr("The selected file is not executable."));
         return;
     }
+    commandUsesDesktopSyntax = false;
     ui->lineEdit_Command->setText(quoteCommandArgument(path));
 }
 
@@ -109,99 +243,56 @@ void MainWindow::findWorkingDirectory()
 
 void MainWindow::findIcon()
 {
-    const QString path = QFileDialog::getOpenFileName(this, tr("Choose an icon"),
-                                                      ui->lineEdit_Icons_Location->text(),
-                                                      tr("Images (*.png *.svg *.svgz *.xpm);;All files (*)"));
+    const QFileInfo current(resolveIconPath(ui->lineEdit_Icons_Location->text()));
+    const QString start = current.isAbsolute() && current.exists()
+        ? current.absoluteFilePath() : QStringLiteral("/usr/share/pixmaps");
+    const QString filter = tr("Images (%1);;All files (*)").arg(iconImageNameFilters().join(u' '));
+    const QString path = QFileDialog::getOpenFileName(this, tr("Choose an icon"), start, filter);
     if (!path.isEmpty())
         ui->lineEdit_Icons_Location->setText(path);
 }
 
-void MainWindow::findWindowTitle()
-{
-    auto *process = new QProcess(this);
-    auto *button = ui->pushButton_yad_Test;
-    button->setEnabled(false);
-    connect(process, &QProcess::errorOccurred, this, [this, button, process](QProcess::ProcessError error) {
-        if (error != QProcess::FailedToStart)
-            return;
-        button->setEnabled(true);
-        process->deleteLater();
-        showMessage(this, QMessageBox::Warning, tr("Window titles"),
-                    tr("Could not start atoggle2. Install it on your PATH or enter the title directly."));
-    });
-    connect(process, &QProcess::finished, this, [this, button, process](int code, QProcess::ExitStatus status) {
-        button->setEnabled(true);
-        QStringList titles = QString::fromUtf8(process->readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
-        const QString error = QString::fromUtf8(process->readAllStandardError()).trimmed();
-        process->deleteLater();
-
-        if (code != 0 || status != QProcess::NormalExit) {
-            showMessage(this, QMessageBox::Warning, tr("Window titles"),
-                        error.isEmpty() ? tr("Could not list X11 windows.") : error);
-            return;
-        }
-        titles.removeDuplicates();
-        if (titles.isEmpty()) {
-            showMessage(this, QMessageBox::Information, tr("Window titles"), tr("No X11 window titles were found."));
-            return;
-        }
-
-        const int current = std::max(0, int(titles.indexOf(ui->lineEdit_yad_Title_Name->text())));
-        const QString title = QInputDialog::getItem(this, tr("Window titles"), tr("Open X11 windows"),
-                                                    titles, current, false);
-        if (!title.isEmpty())
-            ui->lineEdit_yad_Title_Name->setText(title);
-    });
-    process->start(QStringLiteral("atoggle2"), {QStringLiteral("-D")});
-}
-
 void MainWindow::showHelp()
 {
+    if (type != LauncherType::Application) {
+        showMessage(this, QMessageBox::Information, tr("A Create Launcher Help"),
+                    type == LauncherType::Link ? tr("Enter a name and an absolute URL. Choose an icon if needed.")
+                                               : tr("Enter a name and optionally choose an icon for the directory entry."));
+        return;
+    }
     showMessage(this, QMessageBox::Information, tr("A Create Launcher Help"),
-                tr("Enter a name and a command with any arguments, for example kate \"My Notes.txt\". "
-                   "Use Find to choose an executable, a working directory, or an icon. You can also enter "
-                   "an icon theme name such as utilities-terminal. Use sh -c with a quoted script if "
-                   "your command needs a pipe or redirection.\n\n"
+                tr("Start typing in Name and choose an installed application to fill in its launcher details. "
+                   "For a custom launcher, enter your own name and command, for example kate \"My Notes.txt\". "
+                   "Use sh -c with a quoted script if your command needs a pipe or redirection.\n\n"
+                   "In Icon, type a name to search /usr/share/pixmaps, enter a path to browse its folders, "
+                   "or use Find to pick an image. You can also enter a theme icon name such as utilities-terminal.\n\n"
                    "Toggle starts or stops the application. One Instance Only starts it or raises its "
                    "existing window. Turn Off stops it if it is running. These actions and the Start "
-                   "options use atoggle2. A window title can identify the target when it has several "
-                   "windows. Window placement requires X11. For an interactive terminal application, "
-                   "use Run in Terminal on its own, since atoggle2 launches the application separately.\n\n"
-                   "Create previews the .desktop file. Choose Save to place it on your Desktop."));
+                   "options use atoggle. Window placement requires X11. For an interactive terminal application, "
+                   "use Run in Terminal on its own, since atoggle launches the application separately.\n\n"
+                   "Choose Create to save a new launcher, or Save when editing an existing one."));
 }
 
-void MainWindow::createLauncher()
+QString MainWindow::destinationPath(const QString &name) const
 {
-    const auto invalidInput = [this](QLineEdit *field, const QString &message) {
-        showMessage(this, QMessageBox::Warning, tr("Check launcher details"), message);
-        field->setFocus();
-    };
-
-    DesktopEntry entry;
-    entry.name = ui->lineEdit_ProperName->text().trimmed();
-    if (entry.name.isEmpty() || entry.name.startsWith(u'.') || entry.name.contains(u'/') ||
-        std::any_of(entry.name.cbegin(), entry.name.cend(), [](QChar character) {
-            return character.category() == QChar::Other_Control;
-        })) {
-        invalidInput(ui->lineEdit_ProperName,
-                     tr("Enter a name without slashes or control characters. Begin it with a character other than a dot."));
-        return;
+    if (invocation.mode == LauncherInvocation::Mode::Standalone) {
+        const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
+        return desktop.isEmpty() ? QString() : QDir(desktop).filePath(name + QStringLiteral(".desktop"));
     }
-    if (!parseCommand(ui->lineEdit_Command->text(), entry.command)) {
-        invalidInput(ui->lineEdit_Command, tr("Enter an executable and finish any quoted or escaped arguments."));
-        return;
-    }
+    if (document.isLoaded() || !QFileInfo(invocation.path).isDir())
+        return invocation.path;
 
-    entry.comment = ui->lineEdit_Comment->text();
-    entry.workingDirectory = ui->lineEdit_Working_Directory->text();
-    if (!entry.workingDirectory.isEmpty() && !QDir::isAbsolutePath(entry.workingDirectory)) {
-        invalidInput(ui->lineEdit_Working_Directory, tr("Use an absolute path for the working directory."));
-        return;
+    const QDir directory(invocation.path);
+    const QFileInfo filename(launcherFileName(name, type));
+    QString path = directory.filePath(filename.fileName());
+    for (int number = 1; QFileInfo::exists(path) || QFileInfo(path).isSymLink(); ++number) {
+        path = directory.filePath(filename.completeBaseName() + QString::number(number) + u'.' + filename.suffix());
     }
-    entry.icon = ui->lineEdit_Icons_Location->text();
-    entry.terminal = ui->checkBox_Run_In_Terminal->isChecked();
-    entry.startupNotify = ui->checkBox_Use_Startup_Notification->isChecked();
+    return path;
+}
 
+void MainWindow::configureToggleOptions(DesktopEntry &entry) const
+{
     if (ui->checkBox_OnTop->isChecked())
         entry.toggleOptions << QStringLiteral("-O");
     if (ui->checkBox_BelowOthers->isChecked())
@@ -212,9 +303,6 @@ void MainWindow::createLauncher()
         entry.toggleOptions << QStringLiteral("-F");
     if (ui->checkBox_sticky->isChecked())
         entry.toggleOptions << QStringLiteral("-Y");
-    const QString windowTitle = ui->lineEdit_yad_Title_Name->text().trimmed();
-    if (!windowTitle.isEmpty())
-        entry.toggleOptions << QStringLiteral("-s") << windowTitle;
 
     const bool toggle = ui->checkBox_toggle->isChecked();
     if (ui->checkBox_One_Instance->isChecked())
@@ -224,39 +312,99 @@ void MainWindow::createLauncher()
     else if (!toggle && !entry.toggleOptions.isEmpty())
         entry.toggleOptions.prepend(QStringLiteral("-N"));
     entry.useAtoggle = toggle || !entry.toggleOptions.isEmpty();
+}
 
-    if (!entry.useAtoggle && entry.command.first().contains(u'=')) {
-        invalidInput(ui->lineEdit_Command, tr("The executable name or path must not contain an equals sign."));
+void MainWindow::createLauncher()
+{
+    const auto invalidInput = [this](QLineEdit *field, const QString &message) {
+        showMessage(this, QMessageBox::Warning, tr("Check launcher details"), message);
+        field->setFocus();
+    };
+    const bool standalone = invocation.mode == LauncherInvocation::Mode::Standalone;
+    const bool editing = document.isLoaded();
+    const bool application = type == LauncherType::Application;
+    const auto &original = document.fields();
+
+    LauncherFields fields;
+    fields.type = type;
+    fields.name = ui->lineEdit_ProperName->text();
+    if (!editing || fields.name != original.name)
+        fields.name = fields.name.trimmed();
+    if (fields.name.trimmed().isEmpty() || std::any_of(fields.name.cbegin(), fields.name.cend(), [](QChar character) {
+            return character.category() == QChar::Other_Control;
+        })) {
+        invalidInput(ui->lineEdit_ProperName, tr("Enter a name without control characters."));
         return;
     }
-
-    const QString desktopPath = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
-    if (desktopPath.isEmpty()) {
+    if (standalone && (fields.name.startsWith(u'.') || fields.name.contains(u'/'))) {
+        invalidInput(ui->lineEdit_ProperName, tr("Enter a name without slashes or a leading dot."));
+        return;
+    }
+    const QString path = destinationPath(fields.name);
+    if (path.isEmpty()) {
         showMessage(this, QMessageBox::Warning, tr("Could not save launcher"), tr("Could not find your Desktop folder."));
         return;
     }
-    const QString path = QDir(desktopPath).filePath(entry.name + QStringLiteral(".desktop"));
-    const QByteArray contents = entry.serialize();
 
-    QDialog preview(this);
-    preview.setWindowTitle(tr("Preview launcher"));
-    preview.resize(620, 300);
-    QVBoxLayout layout(&preview);
-    QLabel destination(tr("Save to %1").arg(QDir::toNativeSeparators(path)));
-    destination.setTextFormat(Qt::PlainText);
-    destination.setTextInteractionFlags(Qt::TextSelectableByMouse);
-    destination.setWordWrap(true);
-    QPlainTextEdit text(QString::fromUtf8(contents));
-    text.setReadOnly(true);
-    text.setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    QDialogButtonBox buttons(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
-    connect(&buttons, &QDialogButtonBox::accepted, &preview, &QDialog::accept);
-    connect(&buttons, &QDialogButtonBox::rejected, &preview, &QDialog::reject);
-    layout.addWidget(&destination);
-    layout.addWidget(&text);
-    layout.addWidget(&buttons);
-    if (preview.exec() != QDialog::Accepted)
+    fields.comment = ui->lineEdit_Comment->text();
+    fields.icon = ui->lineEdit_Icons_Location->text();
+    if (!editing || fields.icon != original.icon)
+        fields.icon = resolveIconPath(fields.icon);
+
+    DesktopEntry entry;
+    std::optional<QString> rawExec;
+    if (application) {
+        fields.command = ui->lineEdit_Command->text();
+        fields.workingDirectory = ui->lineEdit_Working_Directory->text();
+        fields.terminal = ui->checkBox_Run_In_Terminal->isChecked();
+        fields.startupNotify = ui->checkBox_Use_Startup_Notification->isChecked();
+        if ((!editing || fields.workingDirectory != original.workingDirectory) &&
+            !fields.workingDirectory.isEmpty() && !QDir::isAbsolutePath(fields.workingDirectory)) {
+            invalidInput(ui->lineEdit_Working_Directory, tr("Use an absolute path for the working directory."));
+            return;
+        }
+
+        configureToggleOptions(entry);
+        const bool commandChanged = !editing || fields.command != original.command || !commandUsesDesktopSyntax || entry.useAtoggle;
+        if (commandChanged) {
+            const QString command = commandUsesDesktopSyntax ? unescapeDesktopValue(fields.command) : fields.command;
+            if (!parseCommand(command, entry.command) || fields.command.contains(u'\r') || fields.command.contains(u'\n')) {
+                invalidInput(ui->lineEdit_Command, tr("Enter an executable and finish any quoted or escaped arguments."));
+                return;
+            }
+            if (entry.useAtoggle && commandUsesDesktopSyntax) {
+                entry.command = applicationCommandFromDesktopExec(command, fields.name, fields.icon, path,
+                                                                  fields.workingDirectory);
+            }
+            if (entry.useAtoggle && (entry.command.isEmpty() || !unwrapToggleCommand(entry.command, fields.workingDirectory))) {
+                invalidInput(ui->lineEdit_Command,
+                             tr("Enter the application command on its own when using toggle or start options."));
+                return;
+            }
+            if (!entry.useAtoggle && entry.command.first().contains(u'=')) {
+                invalidInput(ui->lineEdit_Command, tr("The executable name or path must not contain an equals sign."));
+                return;
+            }
+            if (commandUsesDesktopSyntax && !entry.useAtoggle)
+                rawExec = fields.command;
+        }
+    } else if (type == LauncherType::Link) {
+        fields.url = ui->lineEdit_Command->text();
+        if (!editing || fields.url != original.url) {
+            fields.url = fields.url.trimmed();
+            const QUrl url(fields.url, QUrl::StrictMode);
+            if (!url.isValid() || url.isRelative()) {
+                invalidInput(ui->lineEdit_Command, tr("Enter an absolute URL such as https://example.org."));
+                return;
+            }
+        }
+    }
+
+    const QByteArray contents = document.serialize(fields, entry, rawExec);
+    if (contents.isEmpty()) {
+        showMessage(this, QMessageBox::Warning, tr("Could not save launcher"), tr("Could not format the desktop entry."));
         return;
+    }
 
     const QFileInfo existing(path);
     if (existing.isSymLink() || (existing.exists() && !existing.isFile())) {
@@ -264,7 +412,9 @@ void MainWindow::createLauncher()
                     tr("The destination is already used by a folder, link, or special file. Choose another name."));
         return;
     }
-    if (existing.exists()) {
+    const bool unique = invocation.mode == LauncherInvocation::Mode::Create && QFileInfo(invocation.path).isDir();
+    const bool replaceExisting = editing || (existing.exists() && !unique);
+    if (replaceExisting && !editing) {
         QMessageBox confirm(QMessageBox::Question, tr("Replace launcher"),
                             tr("Replace the existing launcher at %1?").arg(path),
                             QMessageBox::Yes | QMessageBox::No, this);
@@ -273,18 +423,28 @@ void MainWindow::createLauncher()
         if (confirm.exec() != QMessageBox::Yes)
             return;
     }
-    if (!QDir().mkpath(desktopPath)) {
+    const QString directory = existing.absolutePath();
+    if (standalone && !QDir().mkpath(directory)) {
         showMessage(this, QMessageBox::Warning, tr("Could not save launcher"),
-                    tr("Could not create the Desktop folder at %1.").arg(desktopPath));
+                    tr("Could not create the Desktop folder at %1.").arg(directory));
         return;
     }
 
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(contents) != contents.size() ||
-        !file.setPermissions(file.permissions() | QFileDevice::ExeOwner) || !file.commit()) {
+    const QByteArray originalContents = document.originalContents();
+    const QString uri = QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+    const bool executable = type != LauncherType::Directory;
+    const bool trust = executable && (!editing || isTrustedLauncher(uri, originalContents));
+    QString error;
+    if (!saveLauncherFile(path, contents, executable && !editing, error,
+                          editing ? &originalContents : nullptr, replaceExisting)) {
         showMessage(this, QMessageBox::Warning, tr("Could not save launcher"),
-                    tr("Could not save %1.\n%2").arg(path, file.errorString()));
+                    tr("Could not save %1.\n%2").arg(path, error));
         return;
     }
-    showMessage(this, QMessageBox::Information, tr("Launcher created"), tr("Saved %1").arg(path));
+    if (trust)
+        gioOutput({QStringLiteral("set"), QStringLiteral("-t"), QStringLiteral("string"), uri,
+                   trustAttribute, QString::fromLatin1(launcherChecksum(contents))});
+
+    savedFile = path;
+    close();
 }
