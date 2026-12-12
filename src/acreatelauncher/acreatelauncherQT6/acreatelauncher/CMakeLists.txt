@@ -1,60 +1,28 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.16)
 
 project(acreatelauncher LANGUAGES CXX)
 
-set(CMAKE_INCLUDE_CURRENT_DIR ON)
-
-set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
 
-set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
-# QtCreator supports the following variables for Android, which are identical to qmake Android variables.
-# Check https://doc.qt.io/qt/deployment-android.html for more information.
-# They need to be set before the find_package( ...) calls below.
+qt_add_executable(acreatelauncher_qt6
+    main.cpp
+    mainwindow.cpp
+    mainwindow.h
+    mainwindow.ui
+    desktopentry.cpp
+    desktopentry.h
+)
+target_compile_features(acreatelauncher_qt6 PRIVATE cxx_std_17)
+target_link_libraries(acreatelauncher_qt6 PRIVATE Qt6::Widgets)
 
-#if(ANDROID)
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
-#    if (ANDROID_ABI STREQUAL "armeabi-v7a")
-#        set(ANDROID_EXTRA_LIBS
-#            ${CMAKE_CURRENT_SOURCE_DIR}/path/to/libcrypto.so
-#            ${CMAKE_CURRENT_SOURCE_DIR}/path/to/libssl.so)
-#    endif()
-#endif()
-
-find_package(QT NAMES Qt6 Qt5 COMPONENTS Widgets LinguistTools REQUIRED)
-find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Widgets LinguistTools REQUIRED)
-
-set(TS_FILES acreatelauncher_en_US.ts)
-
-set(PROJECT_SOURCES
-        main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
-        ${TS_FILES}
+get_filename_component(launcher_images "${CMAKE_CURRENT_SOURCE_DIR}/../../../../img" ABSOLUTE)
+qt_add_resources(acreatelauncher_qt6 launcher_images
+    PREFIX "/icons"
+    BASE "${launcher_images}"
+    FILES "${launcher_images}/acreatelauncher.png"
 )
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(acreatelauncher
-        ${PROJECT_SOURCES}
-    )
-
-    qt_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-else()
-    if(ANDROID)
-        add_library(acreatelauncher SHARED
-            ${PROJECT_SOURCES}
-        )
-    else()
-        add_executable(acreatelauncher
-            ${PROJECT_SOURCES}
-        )
-    endif()
-
-    qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-endif()
-
-target_link_libraries(acreatelauncher PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+install(TARGETS acreatelauncher_qt6 RUNTIME DESTINATION bin)
