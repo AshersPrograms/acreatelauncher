@@ -1,8 +1,11 @@
 #include "desktopentry.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QRegularExpression>
+#include <QStringView>
 
-namespace {
+#include <optional>
 
 QString escapeDesktopValue(QString value)
 {
@@ -22,6 +25,26 @@ QString escapeDesktopValue(QString value)
         + QStringLiteral("\\s").repeated(value.size() - last - 1);
 }
 
+QString unescapeDesktopValue(QStringView value)
+{
+    QString decoded;
+    decoded.reserve(value.size());
+    for (qsizetype i = 0; i < value.size(); ++i) {
+        if (value[i] == u'\\' && i + 1 < value.size()) {
+            const qsizetype escape = QStringView(u"sntr\\").indexOf(value[i + 1]);
+            if (escape >= 0) {
+                decoded += QStringView(u" \n\t\r\\")[escape];
+                ++i;
+                continue;
+            }
+        }
+        decoded += value[i];
+    }
+    return decoded;
+}
+
+namespace {
+
 QString quoteExecArgument(QString argument)
 {
     static const QRegularExpression reserved(QStringLiteral("[ \\t\\r\\n\"'\\\\><~|&;$*?#()`]"));
@@ -38,9 +61,9 @@ QString quoteExecArgument(QString argument)
     return u'"' + argument + u'"';
 }
 
-} // namespace
+enum class CommandQuoting { Shell, Shlex };
 
-bool parseCommand(const QString &text, QStringList &arguments)
+std::optional<QStringList> splitCommand(const QString &text, CommandQuoting quoting = CommandQuoting::Shell)
 {
     QStringList parsed;
     QString argument;
@@ -48,7 +71,7 @@ bool parseCommand(const QString &text, QStringList &arguments)
     bool started = false;
 
     if (text.contains(QChar::Null)) {
-        return false;
+        return std::nullopt;
     }
 
     for (qsizetype i = 0; i < text.size(); ++i) {
@@ -67,14 +90,15 @@ bool parseCommand(const QString &text, QStringList &arguments)
             quote = character;
         } else if (character == u'\\' && quote != u'\'') {
             if (i + 1 == text.size()) {
-                return false;
+                return std::nullopt;
             }
             const QChar next = text[i + 1];
-            if (next == u'\n') {
+            if (next == u'\n' && quoting == CommandQuoting::Shell) {
                 ++i;
                 continue;
             }
-            if (quote.isNull() || QStringLiteral("\\\"`$").contains(next)) {
+            const bool shellEscape = quoting == CommandQuoting::Shell && (next == u'`' || next == u'$');
+            if (quote.isNull() || next == u'\\' || next == u'"' || shellEscape) {
                 argument += next;
                 ++i;
             } else {
@@ -87,16 +111,103 @@ bool parseCommand(const QString &text, QStringList &arguments)
     }
 
     if (!quote.isNull()) {
-        return false;
+        return std::nullopt;
     }
     if (started) {
         parsed.append(argument);
     }
-    if (parsed.isEmpty() || parsed.first().isEmpty()) {
-        return false;
+    return parsed;
+}
+
+std::optional<QStringList> toggleTarget(const QStringList &command, const QDir &directory, bool legacy)
+{
+    QString program;
+    QStringList postArguments;
+    for (qsizetype index = 1; index < command.size(); ++index) {
+        const QString &option = command.at(index);
+        if (option == QStringLiteral("--") && index + 1 == command.size())
+            break;
+        if (option.size() < 2 || !option.startsWith(u'-'))
+            return std::nullopt;
+
+        for (qsizetype position = 1; position < option.size(); ++position) {
+            const QChar flag = option.at(position);
+            if (QStringView(u"BdFHknNOY").contains(flag))
+                continue;
+            if (!QStringView(u"pasS").contains(flag))
+                return std::nullopt;
+
+            QString value;
+            if (position + 1 < option.size())
+                value = option.sliced(position + 1);
+            else if (++index < command.size())
+                value = command.at(index);
+            else
+                return std::nullopt;
+
+            if (flag == u'p') {
+                program = value;
+            } else if (flag == u'a') {
+                if (legacy)
+                    postArguments = {value};
+                else
+                    postArguments.append(value);
+            }
+            break;
+        }
     }
 
-    arguments = parsed;
+    const auto quoting = legacy ? CommandQuoting::Shell : CommandQuoting::Shlex;
+    auto words = splitCommand(program, quoting);
+    if (program.contains(u'/')) {
+        const QFileInfo executable(directory, program);
+        if (executable.isFile() && executable.isExecutable())
+            words = QStringList{executable.absoluteFilePath()};
+    }
+    if (!words || words->isEmpty() || words->first().isEmpty())
+        return std::nullopt;
+
+    for (const QString &value : postArguments) {
+        // Legacy atoggle passes its last -a as one argument. atoggle2 splits non-path values.
+        if (legacy || (!value.isEmpty() && QFileInfo(directory, value).exists())) {
+            words->append(value);
+        } else {
+            const auto arguments = splitCommand(value, quoting);
+            if (!arguments)
+                return std::nullopt;
+            *words += *arguments;
+        }
+    }
+    return words;
+}
+
+} // namespace
+
+bool parseCommand(const QString &text, QStringList &arguments)
+{
+    const auto parsed = splitCommand(text);
+    if (!parsed || parsed->isEmpty() || parsed->first().isEmpty())
+        return false;
+    arguments = *parsed;
+    return true;
+}
+
+bool unwrapToggleCommand(QStringList &command, const QString &workingDirectory)
+{
+    const QDir directory(workingDirectory.isEmpty() ? QDir::homePath() : workingDirectory);
+    QStringList target = command;
+    while (!target.isEmpty()) {
+        const QString executable = QFileInfo(target.first()).fileName();
+        const bool legacy = executable == QStringLiteral("atoggle");
+        if (!legacy && executable != QStringLiteral("atoggle2"))
+            break;
+
+        const auto unwrapped = toggleTarget(target, directory, legacy);
+        if (!unwrapped)
+            return false;
+        target = *unwrapped;
+    }
+    command = target;
     return true;
 }
 
@@ -112,16 +223,16 @@ QString quoteCommandArgument(const QString &argument)
     return u'\'' + quoted + u'\'';
 }
 
-QByteArray DesktopEntry::serialize() const
+QString DesktopEntry::execValue() const
 {
     QStringList arguments = command;
     if (useAtoggle) {
-        // atoggle2 splits the entire command it receives as its -p argument.
+        // atoggle receives the program and its arguments together in -p.
         QStringList quotedCommand;
         for (const QString &argument : command) {
             quotedCommand.append(quoteCommandArgument(argument));
         }
-        arguments = {QStringLiteral("atoggle2")};
+        arguments = {QStringLiteral("/usr/bin/atoggle")};
         arguments += toggleOptions;
         arguments += {QStringLiteral("-p"), quotedCommand.join(u' ')};
     }
@@ -130,13 +241,18 @@ QByteArray DesktopEntry::serialize() const
         argument = quoteExecArgument(argument);
     }
 
+    // Desktop entry readers decode string escapes before parsing Exec arguments.
+    return escapeDesktopValue(arguments.join(u' '));
+}
+
+QByteArray DesktopEntry::serialize() const
+{
     QString entry = QStringLiteral("[Desktop Entry]\nVersion=1.0\nType=Application\n");
     entry += QStringLiteral("Name=") + escapeDesktopValue(name) + u'\n';
     if (!comment.isEmpty()) {
         entry += QStringLiteral("Comment=") + escapeDesktopValue(comment) + u'\n';
     }
-    // The desktop entry reader decodes string escapes before parsing Exec arguments.
-    entry += QStringLiteral("Exec=") + escapeDesktopValue(arguments.join(u' ')) + u'\n';
+    entry += QStringLiteral("Exec=") + execValue() + u'\n';
     if (!icon.isEmpty()) {
         entry += QStringLiteral("Icon=") + escapeDesktopValue(icon) + u'\n';
     }

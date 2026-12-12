@@ -1,0 +1,7 @@
+#!/bin/sh
+
+if editor=$(command -v acreatelauncher_qt6); then
+    exec "$editor" "$@"
+fi
+
+exec /usr/bin/exo-desktop-item-edit "$@"
