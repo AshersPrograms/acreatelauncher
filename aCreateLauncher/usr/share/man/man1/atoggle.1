@@ -1,110 +1,167 @@
-.TH ATOGGLE 1 "March 2025" "version 25.03" "Ashers Programs User Manual"
+.TH ATOGGLE 1 "December 2026" "" "Ashers Programs User Manual"
 .SH NAME
-atoggle.sh \- toggle programs and scripts on and off
+atoggle \- toggle a program and place its window
 .SH SYNOPSIS
-.B atoggle.sh
-[OPTIONS]...
+.B atoggle
+.RI [ options ]
 .SH DESCRIPTION
-This script toggles specified programs or scripts, enabling or disabling them based on user inputs. It supports various options for controlling program behavior, displaying help and version information, and debugging.
+.B atoggle
+starts an application if it is absent and stops it if it is running.
+With no arguments, it toggles Conky.
+Use
+.B \-p
+to select another program.
+The window placement options use an X11 window manager that supports
+the EWMH requests sent by
+.BR wmctrl (1).
 .SH OPTIONS
 .TP
-.B \-a <Post Arguments>
-Specify post arguments for the program; must be used with \-p.
+.BI \-p " command"
+Choose the program to launch or toggle.
+Use an executable name or path. The command can also contain arguments,
+such as
+.BR "\-p 'examples \-y'" .
 .TP
-.B \-B
-Start below other applications, The application after activation will be moved to; below all other applications. Cannot be used with -O; -O has priority
-.TP
-.B \-d
-Enable debug mode, providing extensive developer information.
-.TP
-.B \-e
-Display command line examples for using this program.
-.TP
-.B \-F
-Start the application in Full Screen Mode.
-.TP
-.B \-k
-Turn off the application if it is running.
-.TP
-.B \-h
-Display help information.
-.TP
-.B \-H
-Start the application in Hidden Mode.
-.TP
-.B \-k
-Kill the specified application if it is running.
-.TP
-.B \-l
-Display the software license.
+.BI \-a " arguments"
+Append arguments to the command specified by
+.BR \-p .
+An existing path is passed as one argument, including any spaces.
+Shell-style quotes can also group words into a single argument.
+Pipes, substitutions, and expansions are not evaluated.
 .TP
 .B \-n
-Start the application and only one instance.
+Start the program only if an instance is absent.
+If it is already running, bring its existing window to the front.
+Use
+.B \-s
+to select the window when the application has several open.
 .TP
-.B \-o
-List original authors of this program.
+.B \-N
+Request a new launch every time. Applications with their own
+single-instance behavior may still reuse an existing process.
+.TP
+.B \-k
+Stop the program if it is running. Return 0 if it is already absent.
+Verified X11 windows receive a close request so that the application can
+handle unsaved work. If a window stays open, the request is not followed by a
+signal to its process. Verified background applications and Conky are stopped
+with SIGTERM.
+Choose at most one of
+.BR \-k ,
+.BR \-n ,
+and
+.BR \-N .
+.TP
+.BI \-s " title"
+Select a window by its literal title for placement and for stopping a
+running application, including a YAD dialog. The comparison ignores case and
+prefers an exact match.
+A unique substring match is the fallback among eligible windows.
+.TP
+.BI \-S " title"
+Override the window placement title. This is the legacy title option.
+The older combination
+.B "\-s yad \-S title"
+also uses the specified title to identify the dialog when stopping it.
 .TP
 .B \-O
-Start the application above all others. Always on top.
+Place the window above other windows. Takes priority over
+.BR \-B .
 .TP
-.B \-p <ProgramsName>
-Specify the applications name to be used.
+.B \-B
+Place the window below other windows.
 .TP
-.B \-s <SpecialName>
-Specify a special name for the application to be toggled; must be used with \-p.
+.B \-F
+Request fullscreen mode.
 .TP
-.B \-S <SpecialName>
-What is the name of the program to always be on top if different than the -p option, must be uses with option -B|-F|-H|-O
-.TP
-.B \-v
-Display the software version.
+.B \-H
+Minimize the window after launch using
+.BR xdotool (1).
 .TP
 .B \-Y
-Start the application with sticky to all desktops
-.SH "RETURN CODES"
+Request that the window be visible on all desktops.
+.TP
+.B \-D
+List current window titles for use with
+.BR \-s .
+.TP
+.B \-d
+Print diagnostic information. A debug launch stores application stderr in a
+private startup log and prints its path. An early launch error also shows the
+end of the log.
+.TP
+.B \-\-status
+Report the target, verified processes and window titles, and the selected
+window when there is only one match. This option does not launch, stop, or
+raise the application. Its exit status is 0 when the target is running, 1 when
+it is absent, and 2 on an error.
+.TP
+.B \-e
+Show examples.
+.TP
+.B \-h
+Show help.
+.TP
+.B \-l
+Show license information.
+.TP
+.B \-o
+Show original authors.
+.TP
+.B \-v
+Show the version.
+.SH EXIT STATUS
 .TP
 .B 0
-Program was turned on.
+The application was started, the requested state already held, or an
+informational option succeeded.
 .TP
 .B 1
-Program was turned off.
+The application was stopped.
 .TP
 .B 2
-Abnormal exit.
-.SH "EXAMPLES"
-.PP
-To display the version information:
-.nf
-\fBatoggle -v\fP
-.fi
-.PP
-To toggle a program named "synergy":
-.nf
-\fBatoggle -p synergy\fP
-.fi
-.PP
-To start "mx-tools" without killing existing instances:
-.nf
-\fBatoggle -np mx-tools\fP
-.fi
-.PP
-To start debugging mode:
-.nf
-\fBatoggle -d\fP
-.fi
-.SH AUTHOR
-Asher Simcha.
-.SH ORIGINAL AUTHORS
-Original authors include Kerry and anticapitalista from antiX, secipolla, and dolphin oracle from MX Linux version 17, and fehlix.
-.SH "SEE ALSO"
-.PP
-More detailed examples and help can be accessed using:
-.nf
-\fBatoggle -e\fP
-.fi
-.PP
-For more information about this program, visit:
-.nf
-https://ashersprograms.com/?program=atoggle
-.fi
-
+An error prevented the requested action from completing.
+.SH EXAMPLES
+.TP
+.B atoggle
+Toggle Conky.
+.TP
+.B atoggle \-n \-p mx-tools
+Start MX Tools if it is absent.
+.TP
+.B "atoggle \-p /usr/bin/examples \-a '\-Y' \-s 'Examples' \-O"
+Toggle the Examples application and place its dialog above other windows
+when it starts.
+.TP
+.B "atoggle \-p flatpak \-a 'run net.pcsx2.PCSX2'"
+Toggle the named Flatpak application.
+.TP
+.B "atoggle \-\-status \-p /usr/bin/examples \-s 'Examples'"
+Inspect the running application and its matching window.
+.SH MATCHING
+Process matching uses executable identity or a recognized interpreter's script
+operand. YAD dialogs can also be matched to their launcher.
+Window placement requires a newly opened window with a verified owner.
+Flatpak window ownership uses the host client PID from X-Resource 1.2.
+A matching title alone does not qualify a window.
+Applications that delegate to a pre-existing process may open a window that
+cannot be attributed to the launch. In that case placement returns an error.
+Native Wayland windows are outside the X11 window list.
+.SH FILES
+.TP
+.I ~/.conky/conky-startup.sh
+The existing MX Conky startup script, if present.
+.TP
+.I ~/.config/autostart/conky.desktop
+The existing Conky autostart file, if present. With
+.B XDG_CONFIG_HOME
+set, its autostart directory is used.
+.TP
+.I ~/.local/state/atoggle
+Launch records, locks, and stderr logs from debug launches. With
+.B XDG_STATE_HOME
+set, records are kept under that directory instead.
+.SH SEE ALSO
+.BR conky (1),
+.BR wmctrl (1),
+.BR xdotool (1)

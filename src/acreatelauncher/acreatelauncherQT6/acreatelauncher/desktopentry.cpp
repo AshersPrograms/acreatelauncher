@@ -119,7 +119,7 @@ std::optional<QStringList> splitCommand(const QString &text, CommandQuoting quot
     return parsed;
 }
 
-std::optional<QStringList> toggleTarget(const QStringList &command, const QDir &directory, bool legacy)
+std::optional<QStringList> toggleTarget(const QStringList &command, const QDir &directory)
 {
     QString program;
     QStringList postArguments;
@@ -148,17 +148,13 @@ std::optional<QStringList> toggleTarget(const QStringList &command, const QDir &
             if (flag == u'p') {
                 program = value;
             } else if (flag == u'a') {
-                if (legacy)
-                    postArguments = {value};
-                else
-                    postArguments.append(value);
+                postArguments.append(value);
             }
             break;
         }
     }
 
-    const auto quoting = legacy ? CommandQuoting::Shell : CommandQuoting::Shlex;
-    auto words = splitCommand(program, quoting);
+    auto words = splitCommand(program, CommandQuoting::Shlex);
     if (program.contains(u'/')) {
         const QFileInfo executable(directory, program);
         if (executable.isFile() && executable.isExecutable())
@@ -168,11 +164,10 @@ std::optional<QStringList> toggleTarget(const QStringList &command, const QDir &
         return std::nullopt;
 
     for (const QString &value : postArguments) {
-        // Legacy atoggle passes its last -a as one argument. atoggle2 splits non-path values.
-        if (legacy || (!value.isEmpty() && QFileInfo(directory, value).exists())) {
+        if (!value.isEmpty() && QFileInfo(directory, value).exists()) {
             words->append(value);
         } else {
-            const auto arguments = splitCommand(value, quoting);
+            const auto arguments = splitCommand(value, CommandQuoting::Shlex);
             if (!arguments)
                 return std::nullopt;
             *words += *arguments;
@@ -198,11 +193,10 @@ bool unwrapToggleCommand(QStringList &command, const QString &workingDirectory)
     QStringList target = command;
     while (!target.isEmpty()) {
         const QString executable = QFileInfo(target.first()).fileName();
-        const bool legacy = executable == QStringLiteral("atoggle");
-        if (!legacy && executable != QStringLiteral("atoggle2"))
+        if (executable != QStringLiteral("atoggle"))
             break;
 
-        const auto unwrapped = toggleTarget(target, directory, legacy);
+        const auto unwrapped = toggleTarget(target, directory);
         if (!unwrapped)
             return false;
         target = *unwrapped;

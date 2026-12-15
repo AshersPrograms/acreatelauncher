@@ -46,10 +46,21 @@ int main(int argc, char *argv[])
     }
 
     entry.useAtoggle = true;
-    entry.command = {QStringLiteral("atoggle2"), QStringLiteral("-p"), QStringLiteral("atoggle -p ashersfreepictures")};
+    entry.command = {QStringLiteral("atoggle"), QStringLiteral("-p"), QStringLiteral("atoggle -p ashersfreepictures")};
     if (!unwrapToggleCommand(entry.command, {}) ||
         !entry.serialize().contains("\nExec=/usr/bin/atoggle -p ashersfreepictures\n")) {
         qCritical("A toggle shortcut should wrap ashersfreepictures once with /usr/bin/atoggle.");
+        return 1;
+    }
+
+    QStringList arguments = {QStringLiteral("/usr/bin/atoggle"), QStringLiteral("-p"),
+                             QStringLiteral("ashersfreepictures"), QStringLiteral("-a"),
+                             QStringLiteral("--title 'Two words'"), QStringLiteral("-a"),
+                             QStringLiteral("--new")};
+    const QStringList expected = {QStringLiteral("ashersfreepictures"), QStringLiteral("--title"),
+                                  QStringLiteral("Two words"), QStringLiteral("--new")};
+    if (!unwrapToggleCommand(arguments, data.path()) || arguments != expected) {
+        qCritical("Importing an atoggle command should preserve all post-arguments.");
         return 1;
     }
     return 0;
