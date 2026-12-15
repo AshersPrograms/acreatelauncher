@@ -37,6 +37,8 @@ Thumbs.db
 
 # qtcreator generated files
 *.pro.user*
+CMakeLists.txt.user*
+build/
 
 # xemacs temporary files
 *.flc
@@ -70,6 +72,3 @@ Thumbs.db
 # --------
 *.dll
 *.exe
-
-acreatelauncher_25.10/acreatelauncher/CMakeLists.txt.user
-acreatelauncher_25.10/build-acreatelauncher-Desktop-Debug/
