@@ -1,0 +1,10 @@
+Package: acreatelancher
+Version: 25.10
+Architecture: amd64
+Priority: optional
+Depends: libqt5widgets5t64 | libqt5widgets5, libqt6widgets6, yad, python3 (>= 3.10), wmctrl, xdotool, libxres1
+Recommends: conky-std | conky
+Maintainer: Ashers Programs <ashersprograms@gmail.com>
+Description: desktop launcher creator with application toggling
+ Create desktop launchers that can toggle an application and control its
+ window placement.
