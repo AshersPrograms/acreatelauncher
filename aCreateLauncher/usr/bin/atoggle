@@ -31,9 +31,9 @@ STOP_TIMEOUT = 2.0
 POLL_INTERVAL = 0.10
 UID = os.geteuid()
 PROC = Path("/proc")
-LAUNCH_VARIABLE = "ATOGGLE2_LAUNCH_TOKEN"
+LAUNCH_VARIABLE = "ATOGGLE_LAUNCH_TOKEN"
 
-HELP = """Usage: atoggle2 [options]
+HELP = """Usage: atoggle [options]
 With no -p option, toggle Conky and update its existing desktop autostart file.
 
   -p COMMAND   Executable, path, or a command with short inline arguments
@@ -62,17 +62,17 @@ Exit status: 0 started, already running with -n, or no target with -k
 With --status: 0 running, 1 absent, 2 error
 """
 
-EXAMPLES = """atoggle2
-atoggle2 -p synergy
-atoggle2 -kp synergy
-atoggle2 -n -O -p /usr/bin/mx-tools
-atoggle2 -N -F -p /usr/bin/example-app
-atoggle2 -B -Y -p "/path with spaces/example-app"
-atoggle2 -O -p /usr/bin/examples -a '-Y' -s 'Examples'
-atoggle2 -O -p /usr/bin/examples -a '-Y' -s yad -S 'Examples'
-atoggle2 -p flatpak -a "run --command=Fusion com.carpeludum.KegaFusion '/home/user/My Game.bin'"
-atoggle2 -D
-atoggle2 --status -p /usr/bin/examples -a '-Y' -s 'Examples'
+EXAMPLES = """atoggle
+atoggle -p synergy
+atoggle -kp synergy
+atoggle -n -O -p /usr/bin/mx-tools
+atoggle -N -F -p /usr/bin/example-app
+atoggle -B -Y -p "/path with spaces/example-app"
+atoggle -O -p /usr/bin/examples -a '-Y' -s 'Examples'
+atoggle -O -p /usr/bin/examples -a '-Y' -s yad -S 'Examples'
+atoggle -p flatpak -a "run --command=Fusion com.carpeludum.KegaFusion '/home/user/My Game.bin'"
+atoggle -D
+atoggle --status -p /usr/bin/examples -a '-Y' -s 'Examples'
 """
 
 
@@ -360,7 +360,7 @@ class State:
     def __init__(self, target):
         state_home = os.environ.get("XDG_STATE_HOME")
         base = Path(state_home) if state_home else Path.home() / ".local" / "state"
-        self.directory = base / "atoggle2"
+        self.directory = base / "atoggle"
         lock_key = self.digest(target.key[0])
         self.lock = self.directory / f"{lock_key}.lock"
         self.path = self.directory / f"{lock_key}.json"
@@ -935,7 +935,7 @@ def main(argv):
         info = {
             "-h": HELP,
             "-e": EXAMPLES,
-            "-v": f"atoggle2 {VERSION}",
+            "-v": f"atoggle {VERSION}",
             "-l": "GNU General Public License, version 2. https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
             "-o": "Asher Simcha, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix",
         }
@@ -950,17 +950,17 @@ def main(argv):
 
         def debug(message):
             if options.debug:
-                print(f"atoggle2: {message}", file=sys.stderr)
+                print(f"atoggle: {message}", file=sys.stderr)
 
         target = Target.from_options(options)
         if "--status" in options.information:
             return show_status(target, options.placement_title or options.stop_title)
         return toggle(target, options, debug)
     except (ToggleError, getopt.GetoptError, OSError, ValueError) as error:
-        print(f"atoggle2: {error}", file=sys.stderr)
+        print(f"atoggle: {error}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
-        print("atoggle2: interrupted", file=sys.stderr)
+        print("atoggle: interrupted", file=sys.stderr)
         return 2
 
 

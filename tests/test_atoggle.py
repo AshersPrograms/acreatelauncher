@@ -14,7 +14,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 
-ATOGGLE = Path(__file__).resolve().parents[1] / "aCreateLauncher/usr/bin/atoggle2"
+PYTHON_ATOGGLE = Path(__file__).resolve().parents[1] / "aCreateLauncher/usr/bin/atoggle"
+ATOGGLE = Path(os.environ.get("ATOGGLE_TEST_BINARY", PYTHON_ATOGGLE)).resolve()
 
 APPLICATION = """#!/usr/bin/env python3
 import json
@@ -104,7 +105,7 @@ else:
 
 class FlatpakWindowTest(unittest.TestCase):
     def test_flatpak_windows_use_x11_client_pid_instead_of_sandbox_pid(self):
-        module = runpy.run_path(str(ATOGGLE))
+        module = runpy.run_path(str(PYTHON_ATOGGLE))
         list_windows = module["windows"]
         run_tool = Mock(return_value=(
             "0x06c00003 0 2 cashdays.cashdays localhost Cashdays\n"
@@ -119,7 +120,7 @@ class FlatpakWindowTest(unittest.TestCase):
 
 class AtoggleTest(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="atoggle2-test-")
+        temporary = tempfile.TemporaryDirectory(prefix="atoggle-test-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.bin = self.root / "bin"
@@ -423,7 +424,7 @@ class AtoggleTest(unittest.TestCase):
             line for line in failed.stderr.splitlines() if "application stderr log: " in line
         ]
         path = Path(log_line.split("application stderr log: ", 1)[1])
-        self.assertTrue(path.is_relative_to(self.root / "state" / "atoggle2"))
+        self.assertTrue(path.is_relative_to(self.root / "state" / "atoggle"))
         self.assertIn(marker, path.read_text())
 
     def test_default_conky_toggles_mx_startup_and_updates_autostart(self):
