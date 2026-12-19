@@ -1,110 +1,1321 @@
-.TH ATOGGLE 1 "March 2025" "version 25.03" "Ashers Programs User Manual"
+.TH ATOGGLE 1 "2026-12-18" "version 0.1.0" "Ashers Programs User Manual"
+
 .SH NAME
-atoggle.sh \- toggle programs and scripts on and off
+atoggle \- toggle programs and scripts on and off
+
 .SH SYNOPSIS
-.B atoggle.sh
-[OPTIONS]...
+.B atoggle
+.RB [ OPTIONS ]...
+
+.br
+.B atoggle
+.RB [ \-n " | " \-N " | " \-k ]
+.RB [ \-p " \fIcommand\fP" ]
+.RB [ \-a " \fIarguments\fP" ]...
+.RB [ \-s " \fItitle\fP" ]
+.RB [ \-BFHOYd ]
+
+.br
+.B atoggle \-\-status
+.RB [ \-p " \fIcommand\fP" ]
+.RB [ \-a " \fIarguments\fP" ]...
+.RB [ \-s " \fItitle\fP" ]
+
 .SH DESCRIPTION
-This script toggles specified programs or scripts, enabling or disabling them based on user inputs. It supports various options for controlling program behavior, displaying help and version information, and debugging.
-.SH OPTIONS
-.TP
-.B \-a <Post Arguments>
-Specify post arguments for the program; must be used with \-p.
-.TP
-.B \-B
-Start below other applications, The application after activation will be moved to; below all other applications. Cannot be used with -O; -O has priority
-.TP
-.B \-d
-Enable debug mode, providing extensive developer information.
-.TP
-.B \-e
-Display command line examples for using this program.
-.TP
-.B \-F
-Start the application in Full Screen Mode.
-.TP
-.B \-k
-Turn off the application if it is running.
-.TP
-.B \-h
-Display help information.
-.TP
-.B \-H
-Start the application in Hidden Mode.
-.TP
-.B \-k
-Kill the specified application if it is running.
-.TP
-.B \-l
-Display the software license.
-.TP
-.B \-n
-Start the application and only one instance.
-.TP
-.B \-o
-List original authors of this program.
-.TP
-.B \-O
-Start the application above all others. Always on top.
-.TP
-.B \-p <ProgramsName>
-Specify the applications name to be used.
-.TP
-.B \-s <SpecialName>
-Specify a special name for the application to be toggled; must be used with \-p.
-.TP
-.B \-S <SpecialName>
-What is the name of the program to always be on top if different than the -p option, must be uses with option -B|-F|-H|-O
-.TP
-.B \-v
-Display the software version.
-.TP
-.B \-Y
-Start the application with sticky to all desktops
-.SH "RETURN CODES"
-.TP
-.B 0
-Program was turned on.
-.TP
-.B 1
-Program was turned off.
-.TP
-.B 2
-Abnormal exit.
-.SH "EXAMPLES"
+.B atoggle
+is a command-line utility designed to toggle applications,
+programs, and executable scripts on and off.
+
 .PP
-To display the version information:
-.nf
-\fBatoggle -v\fP
-.fi
+If the specified application is not running, it will be started.
+If the application is already running, it will be stopped.
+
 .PP
-To toggle a program named "synergy":
-.nf
-\fBatoggle -p synergy\fP
-.fi
+This allows a single desktop launcher, keyboard shortcut,
+menu entry, or script to control an application using
+the same command.
+
 .PP
-To start "mx-tools" without killing existing instances:
-.nf
-\fBatoggle -np mx-tools\fP
-.fi
+.B atoggle
+automatically identifies applications using executable paths,
+process information, command-line arguments, and recorded
+launch information.
+
 .PP
-To start debugging mode:
-.nf
-\fBatoggle -d\fP
-.fi
-.SH AUTHOR
-Asher Simcha.
-.SH ORIGINAL AUTHORS
-Original authors include Kerry and anticapitalista from antiX, secipolla, and dolphin oracle from MX Linux version 17, and fehlix.
-.SH "SEE ALSO"
+Additional options allow applications to be started in
+full-screen mode, minimized, above or below other windows,
+or displayed across all virtual desktops.
+
 .PP
-More detailed examples and help can be accessed using:
-.nf
-\fBatoggle -e\fP
-.fi
+The program also supports application status reporting,
+single-instance operation, forced additional launches,
+window title selection, and debugging.
+
 .PP
-For more information about this program, visit:
+Legacy command-line options have been retained to maintain
+compatibility with existing desktop launchers, keyboard
+shortcuts, scripts, and previously created links.
+
+.SH DEFAULT BEHAVIOUR
+
+When no program is specified using the
+.B \-p
+option,
+.B atoggle
+will toggle Conky.
+
+.PP
+If the following startup script exists, it will be used
+when starting Conky:
+
+.PP
 .nf
-https://ashersprograms.com/?program=atoggle
+~/.conky/conky\-startup.sh
 .fi
 
+.PP
+Otherwise, Conky will be started directly using the
+executable found in the system search path.
+
+.PP
+When toggling the default Conky application,
+.B atoggle
+will also update its existing desktop autostart configuration
+to reflect whether Conky has been enabled or disabled.
+
+.PP
+The default autostart configuration is located at:
+
+.PP
+.nf
+~/.config/autostart/conky.desktop
+.fi
+
+.SH OPTIONS
+
+.SS Application Selection
+
+.TP
+.BI \-p " <ProgramName>"
+
+Specify the application, executable, script, or command
+to be controlled.
+
+.PP
+.RS
+The application may be specified using its executable name,
+an absolute path, a relative path, or a command containing
+inline arguments.
+
+.PP
+Executable names are resolved using the system search path.
+
+.PP
+Examples:
+
+.PP
+.nf
+atoggle \-p firefox
+atoggle \-p /usr/bin/firefox
+atoggle \-p ./myscript.sh
+atoggle \-p "/path with spaces/application"
+.fi
+.RE
+
+.TP
+.BI \-a " <PostArguments>"
+
+Specify additional arguments to be passed to the application.
+
+.PP
+.RS
+This option must be used with
+.BR \-p .
+
+.PP
+The option may be specified multiple times.
+
+.PP
+Existing file and directory paths are passed as individual
+arguments, including paths containing spaces.
+
+.PP
+Other argument strings are interpreted using shell-style
+quoting.
+
+.PP
+Examples:
+
+.PP
+.nf
+atoggle \-p firefox \-a "\-\-private\-window"
+atoggle \-p mousepad \-a "/home/user/My Document.txt"
+atoggle \-p myprogram \-a "\-\-debug" \-a "\-\-verbose"
+.fi
+.RE
+
+.TP
+.BI \-s " <WindowTitle>"
+
+Select a specific application window using its title.
+
+.PP
+.RS
+This option is useful when an application creates multiple
+windows or when a script launches a graphical dialog,
+including YAD dialogs.
+
+.PP
+Window title matching is case-insensitive.
+
+.PP
+An exact title match is preferred over a partial match.
+
+.PP
+Under normal circumstances, this option can be omitted
+because application and window identification is performed
+automatically.
+
+.PP
+For information about its previous use as a special
+application name, see
+.BR "LEGACY OPTIONS" .
+.RE
+
+.SS Application Control
+
+.TP
+.B \-n
+
+Start the application if it is not already running.
+
+.PP
+.RS
+If the application is already running,
+.B atoggle
+will attempt to bring its existing window to the front
+without starting another instance.
+
+.PP
+This option is useful for applications that should only
+have one running instance.
+
+.PP
+Example:
+
+.PP
+.nf
+atoggle \-np mx\-tools
+.fi
+.RE
+
+.TP
+.B \-N
+
+Always request a new application launch.
+
+.PP
+.RS
+This option allows an additional instance of an application
+to be requested even when the application is already running.
+
+.PP
+Applications that enforce their own single-instance behaviour
+may redirect the request to an existing instance.
+
+.PP
+Example:
+
+.PP
+.nf
+atoggle \-Np mousepad
+.fi
+.RE
+
+.TP
+.B \-k
+
+Stop the specified application if it is running.
+
+.PP
+.RS
+If the application is not running, no new instance
+will be started.
+
+.PP
+Graphical applications may receive a normal window-close
+request, allowing them to display save prompts or perform
+their own shutdown procedures.
+
+.PP
+If an application cannot be successfully stopped,
+an error may be returned.
+
+.PP
+Example:
+
+.PP
+.nf
+atoggle \-kp firefox
+.fi
+.RE
+
+.TP
+.B \-\-status
+
+Display the current running status of the specified application.
+
+.PP
+.RS
+This option provides information about verified application
+processes and their associated windows.
+
+.PP
+Information may include:
+
+.IP \(bu 3
+The requested application and arguments.
+
+.IP \(bu 3
+Whether the application is running.
+
+.IP \(bu 3
+Verified process identification numbers.
+
+.IP \(bu 3
+Executable locations.
+
+.IP \(bu 3
+Associated X11 window identification numbers.
+
+.IP \(bu 3
+Associated window titles.
+
+.PP
+This option does not start, stop, activate, or reposition
+the application.
+
+.PP
+Example:
+
+.PP
+.nf
+atoggle \-\-status \-p firefox
+.fi
+.RE
+
+.PP
+The
+.BR \-n ,
+.BR \-N ,
+and
+.B \-k
+options are mutually exclusive.
+
+.SS Window Management
+
+The following options control the initial placement and
+appearance of graphical application windows.
+
+.PP
+These options require an accessible X11 display and
+a compatible window manager.
+
+.TP
+.B \-B
+
+Start the application below other application windows.
+
+.PP
+.RS
+The application window will be requested to remain below
+other windows.
+
+.PP
+If combined with
+.BR \-O ,
+the
+.B \-O
+option takes priority regardless of the order in which
+the options are supplied.
+.RE
+
+.TP
+.B \-F
+
+Start the application in full-screen mode.
+
+.TP
+.B \-H
+
+Start the application in hidden or minimized mode.
+
+.TP
+.B \-O
+
+Start the application above other application windows.
+
+.PP
+.RS
+The application window will be requested to remain
+always on top.
+
+.PP
+This option takes priority over
+.BR \-B .
+.RE
+
+.TP
+.B \-Y
+
+Make the application window sticky across all virtual desktops.
+
+.PP
+.RS
+The application will be requested to remain visible when
+switching between virtual desktops.
+.RE
+
+.SS Diagnostic Options
+
+.TP
+.B \-d
+
+Enable debugging mode.
+
+.PP
+.RS
+Display additional diagnostic information concerning
+application identification, process matching,
+application startup, and detected errors.
+
+.PP
+Application startup errors are recorded in a diagnostic
+log file.
+
+.PP
+The location of the diagnostic log is displayed when
+applicable.
+
+.PP
+Debug mode does not disable normal program operation.
+
+.PP
+Example:
+
+.PP
+.nf
+atoggle \-d \-p firefox
+.fi
+.RE
+
+.TP
+.B \-D
+
+Display the titles of available X11 windows.
+
+.PP
+.RS
+This option is useful when determining the window title
+required by the
+.B \-s
+option.
+
+.PP
+Example:
+
+.PP
+.nf
+atoggle \-D
+.fi
+.RE
+
+.SS Information Options
+
+.TP
+.B \-e
+
+Display command-line examples demonstrating how to use
+the program.
+
+.TP
+.BR \-h ", " \-\-help
+
+Display the program help information.
+
+.TP
+.B \-l
+
+Display the software license information.
+
+.TP
+.B \-o
+
+Display the original authors and contributors.
+
+.TP
+.BR \-v ", " \-\-version
+
+Display the installed software version.
+
+.SH LEGACY OPTIONS
+
+Earlier versions of
+.B atoggle
+required additional application names and window
+identification information when controlling certain
+programs and scripts.
+
+.PP
+The current implementation automatically determines
+application and process information wherever possible.
+
+.PP
+As a result, most new desktop launchers, shortcuts,
+and scripts no longer require these additional
+identification options.
+
+.PP
+The older command-line syntax has been retained for
+backward compatibility, allowing existing links and
+launchers to continue using their original commands.
+
+.PP
+Existing users do not normally need to modify their
+previously created launchers.
+
+.TP
+.BI \-s " <SpecialName>"
+
+Previously used to identify an application or process
+whose name differed from the original program or script.
+
+.PP
+.RS
+Automatic application identification has replaced the
+need to supply a separate process name in most situations.
+
+.PP
+The legacy use of this option has been retained for
+compatibility with older launchers.
+
+.PP
+In current usage, this option also provides explicit
+window title selection when automatic selection
+is insufficient.
+.RE
+
+.TP
+.BI \-S " <SpecialName>"
+
+Legacy window title override.
+
+.PP
+.RS
+Previously used to specify the name or title of a window
+when it differed from the application specified using
+.BR \-p .
+
+.PP
+This option is generally unnecessary for newly created
+application launchers.
+
+.PP
+It remains available for compatibility with existing
+links and scripts and continues to provide a window
+title override for placement, activation, and status
+reporting.
+
+.PP
+When supplied together with
+.BR \-s ,
+the
+.B \-S
+option takes precedence for these operations.
+.RE
+
+.TP
+.BI "\-s yad \-S " "<WindowTitle>"
+
+Legacy YAD application identification syntax.
+
+.PP
+.RS
+Older application launchers frequently specified
+.B \-s yad
+to identify the YAD process and
+.B \-S
+to identify the associated dialog window.
+
+.PP
+The
+.B \-s yad
+process identification hint is retained as a compatibility
+placeholder when used in this combination.
+
+.PP
+The specified window title is used when identifying
+the associated dialog.
+
+.PP
+New launchers can normally omit the legacy process
+identification hint.
+.RE
+
+.SS Legacy Command Examples
+
+An existing launcher using the older syntax:
+
+.PP
+.nf
+atoggle \-O \-p /usr/bin/examples \-a '\-Y' \-s yad \-S 'Examples'
+.fi
+
+.PP
+An equivalent modern command with explicit window selection:
+
+.PP
+.nf
+atoggle \-O \-p /usr/bin/examples \-a '\-Y' \-s 'Examples'
+.fi
+
+.PP
+The recommended simplified command when automatic window
+selection is sufficient:
+
+.PP
+.nf
+atoggle \-O \-p /usr/bin/examples \-a '\-Y'
+.fi
+
+.PP
+The legacy options are retained to preserve compatibility
+with previously created desktop links, application menus,
+keyboard shortcuts, and scripts.
+
+.SH APPLICATION IDENTIFICATION
+
+.B atoggle
+uses multiple sources of information to identify
+running applications.
+
+.PP
+These may include:
+
+.IP \(bu 3
+Executable names and resolved executable paths.
+
+.IP \(bu 3
+Application command-line arguments.
+
+.IP \(bu 3
+Process identification numbers.
+
+.IP \(bu 3
+Process startup information.
+
+.IP \(bu 3
+Recorded application launch information.
+
+.IP \(bu 3
+Child and associated application processes.
+
+.IP \(bu 3
+Verified application window ownership.
+
+.IP \(bu 3
+Application window titles.
+
+.IP \(bu 3
+Flatpak application identification information.
+
+.PP
+These checks help prevent unrelated applications with
+similar names or window titles from being incorrectly
+selected or stopped.
+
+.SH SUPPORTED APPLICATION TYPES
+
+.B atoggle
+can be used with a variety of application and executable
+types.
+
+.SS System Applications
+
+Applications installed through the system package manager,
+including APT and Debian packages, may be specified using
+their executable name or full executable path.
+
+.PP
+.nf
+atoggle \-p mousepad
+atoggle \-p /usr/bin/mousepad
+.fi
+
+.SS Executable Scripts
+
+Executable shell scripts, Python scripts, and other
+interpreted programs may be specified directly.
+
+.PP
+.nf
+atoggle \-p /home/user/scripts/myprogram.sh
+atoggle \-p /home/user/scripts/myprogram.py
+.fi
+
+.PP
+Scripts should have appropriate executable permissions
+and a valid interpreter declaration.
+
+.SS Sourced Scripts and Application Wrappers
+
+Shell functions and sourced scripts must be invoked
+through an appropriate executable shell script or
+interpreter.
+
+.PP
+The shell built-in command
+.B source
+is not an independent executable.
+
+.PP
+Example:
+
+.PP
+.nf
+atoggle \-p /home/user/scripts/application\-launcher.sh
+.fi
+
+.PP
+Application wrappers that terminate after launching
+another executable may require additional consideration
+when identifying the resulting application.
+
+.SS Flatpak Applications
+
+Flatpak applications may be launched using the
+.B flatpak
+executable and its associated application arguments.
+
+.PP
+.nf
+atoggle \-p flatpak \-a "run org.example.Application"
+.fi
+
+.PP
+Additional Flatpak arguments may also be supplied.
+
+.PP
+.nf
+atoggle \-p flatpak \-a "run \-\-branch stable org.example.App"
+.fi
+
+.PP
+.B atoggle
+uses available Flatpak process information to assist
+with application identification.
+
+.SS Snap Applications
+
+Snap applications may be requested using the
+.B snap
+executable or their installed executable path.
+
+.PP
+.nf
+atoggle \-p snap \-a "run application"
+atoggle \-p /snap/bin/application
+.fi
+
+.PP
+Application identification may depend on the behaviour
+of the Snap launcher and the resulting application process.
+
+.SS AppImage Applications
+
+Executable AppImage files may be specified using
+their executable path.
+
+.PP
+.nf
+atoggle \-p /home/user/Applications/Example.AppImage
+.fi
+
+.PP
+The AppImage must have executable permissions and
+meet its own runtime requirements.
+
+.PP
+Applications that replace their original launcher process
+may have different process identification behaviour.
+
+.SH RETURN CODES
+
+.SS Normal Operation
+
+.TP
+.B 0
+
+The requested application was started successfully.
+
+.PP
+.RS
+This return code is also used when:
+
+.IP \(bu 3
+The application is already running and
+.B \-n
+was specified.
+
+.IP \(bu 3
+The application is not running and
+.B \-k
+was specified.
+
+.IP \(bu 3
+An information request completed successfully.
+.RE
+
+.TP
+.B 1
+
+The requested application was successfully stopped.
+
+.TP
+.B 2
+
+An error or abnormal condition occurred.
+
+.PP
+.RS
+Possible causes include:
+
+.IP \(bu 3
+Invalid command-line arguments.
+
+.IP \(bu 3
+Missing required option arguments.
+
+.IP \(bu 3
+Conflicting application control options.
+
+.IP \(bu 3
+An executable that cannot be located.
+
+.IP \(bu 3
+Insufficient executable permissions.
+
+.IP \(bu 3
+Application startup failure.
+
+.IP \(bu 3
+An unavailable graphical display.
+
+.IP \(bu 3
+An unsuccessful window management operation.
+
+.IP \(bu 3
+An ambiguous window selection.
+
+.IP \(bu 3
+An application that could not be successfully stopped.
+
+.IP \(bu 3
+An inaccessible application state directory.
+.RE
+
+.SS Status Operation
+
+When using the
+.B \-\-status
+option, the following return codes apply:
+
+.TP
+.B 0
+
+The requested application is running.
+
+.TP
+.B 1
+
+The requested application is not running.
+
+.TP
+.B 2
+
+The application status could not be determined
+because an error occurred.
+
+.SH EXAMPLES
+
+.SS Display Program Information
+
+Display the software version:
+
+.PP
+.nf
+atoggle \-v
+.fi
+
+.PP
+Display the help information:
+
+.PP
+.nf
+atoggle \-h
+.fi
+
+.PP
+Display additional command-line examples:
+
+.PP
+.nf
+atoggle \-e
+.fi
+
+.SS Toggle Applications
+
+Toggle Conky:
+
+.PP
+.nf
+atoggle
+.fi
+
+.PP
+Toggle Synergy:
+
+.PP
+.nf
+atoggle \-p synergy
+.fi
+
+.PP
+Toggle an executable script:
+
+.PP
+.nf
+atoggle \-p /home/user/scripts/example.sh
+.fi
+
+.SS Single Instance Applications
+
+Start MX Tools without creating an additional instance
+when it is already running:
+
+.PP
+.nf
+atoggle \-np mx\-tools
+.fi
+
+.PP
+Start an application and request that its window remain
+above other windows:
+
+.PP
+.nf
+atoggle \-n \-O \-p /usr/bin/mx\-tools
+.fi
+
+.SS Additional Application Instances
+
+Request an additional instance of an application:
+
+.PP
+.nf
+atoggle \-N \-p mousepad
+.fi
+
+.PP
+Request an additional full-screen application instance:
+
+.PP
+.nf
+atoggle \-N \-F \-p /usr/bin/example\-app
+.fi
+
+.SS Stop Applications
+
+Stop Synergy if it is running:
+
+.PP
+.nf
+atoggle \-kp synergy
+.fi
+
+.PP
+Stop an executable script:
+
+.PP
+.nf
+atoggle \-k \-p /home/user/scripts/example.sh
+.fi
+
+.SS Window Placement
+
+Start an application above all other windows:
+
+.PP
+.nf
+atoggle \-O \-p mousepad
+.fi
+
+.PP
+Start an application below other windows:
+
+.PP
+.nf
+atoggle \-B \-p mousepad
+.fi
+
+.PP
+Start an application in full-screen mode:
+
+.PP
+.nf
+atoggle \-F \-p firefox
+.fi
+
+.PP
+Start an application minimized:
+
+.PP
+.nf
+atoggle \-H \-p mousepad
+.fi
+
+.PP
+Display an application across all virtual desktops:
+
+.PP
+.nf
+atoggle \-Y \-p mousepad
+.fi
+
+.PP
+Combine multiple window placement options:
+
+.PP
+.nf
+atoggle \-B \-Y \-p "/path with spaces/example\-app"
+.fi
+
+.SS Application Arguments
+
+Open a document containing spaces in its file name:
+
+.PP
+.nf
+atoggle \-p mousepad \-a "/home/user/My Document.txt"
+.fi
+
+.PP
+Pass multiple arguments to an application:
+
+.PP
+.nf
+atoggle \-p myprogram \-a "\-\-debug \-\-verbose"
+.fi
+
+.PP
+Pass arguments using separate options:
+
+.PP
+.nf
+atoggle \-p myprogram \-a "\-\-debug" \-a "\-\-verbose"
+.fi
+
+.SS Flatpak Application
+
+Launch a Flatpak application with additional arguments:
+
+.PP
+.nf
+atoggle \-p flatpak \-a "run \-\-command=Fusion com.carpeludum.KegaFusion '/home/user/My Game.bin'"
+.fi
+
+.SS Application Status
+
+Determine whether an application is running:
+
+.PP
+.nf
+atoggle \-\-status \-p firefox
+.fi
+
+.PP
+Check an application and its associated window:
+
+.PP
+.nf
+atoggle \-\-status \-p /usr/bin/examples \-a '\-Y' \-s 'Examples'
+.fi
+
+.PP
+Check the status of Conky:
+
+.PP
+.nf
+atoggle \-\-status
+.fi
+
+.SS Shell Script Integration
+
+Use the status return code inside a shell script:
+
+.PP
+.nf
+atoggle \-\-status \-p firefox
+result=$?
+
+case "$result" in
+    0)
+        echo "Application is running"
+        ;;
+    1)
+        echo "Application is not running"
+        ;;
+    2)
+        echo "Unable to determine application status"
+        ;;
+esac
+.fi
+
+.SS Debugging
+
+Enable debugging while toggling an application:
+
+.PP
+.nf
+atoggle \-d \-p firefox
+.fi
+
+.PP
+Enable debugging without toggling off an already
+running application:
+
+.PP
+.nf
+atoggle \-d \-n \-p firefox
+.fi
+
+.PP
+List available X11 window titles:
+
+.PP
+.nf
+atoggle \-D
+.fi
+
+.SH FILES
+
+.TP
+.I ~/.conky/conky\-startup.sh
+
+Optional Conky startup script used by the default
+application behaviour.
+
+.TP
+.I ~/.config/autostart/conky.desktop
+
+Default Conky desktop autostart configuration file.
+
+.TP
+.I ~/.local/state/atoggle/
+
+Default directory used for application state information,
+launch records, lock files, and diagnostic logs.
+
+.TP
+.I ~/.local/state/atoggle/*.json
+
+Application launch and session information.
+
+.TP
+.I ~/.local/state/atoggle/*.lock
+
+Lock files used to coordinate application operations
+and concurrent launch requests.
+
+.TP
+.I ~/.local/state/atoggle/startup\-*.log
+
+Application startup diagnostic logs created when
+debugging is enabled.
+
+.SH ENVIRONMENT
+
+.TP
+.B PATH
+
+Specifies the directories searched when resolving
+executable names.
+
+.TP
+.B HOME
+
+Specifies the user's home directory.
+
+.TP
+.B DISPLAY
+
+Specifies the X11 display used for graphical
+window identification and management.
+
+.TP
+.B XDG_CONFIG_HOME
+
+Specifies the user's configuration directory.
+
+.PP
+.RS
+If unset, the default configuration directory is
+.IR ~/.config .
+.RE
+
+.TP
+.B XDG_STATE_HOME
+
+Specifies the directory used to store persistent
+application state information.
+
+.PP
+.RS
+If unset, the default state directory is
+.IR ~/.local/state .
+.RE
+
+.SH REQUIREMENTS
+
+.B atoggle
+is designed for Linux operating systems.
+
+.PP
+Available implementations include:
+
+.IP \(bu 3
+Python 3 implementation.
+
+.IP \(bu 3
+Qt6 C++ console implementation.
+
+.PP
+Additional utilities may be required depending on the
+requested operation.
+
+.TP
+.B wmctrl
+
+Used for X11 window identification, activation,
+placement, and closing.
+
+.TP
+.B xdotool
+
+Used for minimizing application windows.
+
+.TP
+.B flatpak
+
+Required when launching and identifying Flatpak
+applications.
+
+.TP
+.B snap
+
+Required when launching applications through the
+Snap command-line client.
+
+.TP
+.B conky
+
+Required for normal default Conky operation.
+
+.SH NOTES
+
+Application identification is performed automatically
+wherever possible.
+
+.PP
+For most newly created launchers, specifying the
+application using
+.B \-p
+and any required arguments using
+.B \-a
+is sufficient.
+
+.PP
+Additional window identification options should only
+be supplied when a particular window must be selected.
+
+.PP
+Window management functionality depends on the capabilities
+of the display server and window manager.
+
+.PP
+Native Wayland applications may have limitations when
+using X11 window management utilities.
+
+.PP
+Applications that launch additional processes, replace
+their original executable, detach from their launcher,
+or immediately terminate their parent process may require
+additional consideration when using single-instance
+or stop operations.
+
+.PP
+A successful startup return code indicates that the
+initial launch was accepted without a detected startup
+failure. It does not guarantee that the application
+will continue running.
+
+.PP
+The
+.B \-\-status
+option may be used to verify the resulting application
+state.
+
+.SH AUTHOR
+
+Asher Simcha.
+
+.SH ORIGINAL AUTHORS
+
+Original authors include Kerry and anticapitalista
+from antiX, secipolla, and dolphin oracle from
+MX Linux version 17, and fehlix.
+
+.SH LICENSE
+
+GNU General Public License, version 2.
+
+.PP
+For additional license information, execute:
+
+.PP
+.nf
+atoggle \-l
+.fi
+
+.SH SEE ALSO
+
+.BR conky (1),
+.BR flatpak (1),
+.BR snap (8),
+.BR wmctrl (1),
+.BR xdotool (1)
+
+.PP
+Additional command-line examples are available using:
+
+.PP
+.nf
+atoggle \-e
+.fi
+
+.PP
+For further information, documentation, and updates,
+visit:
+
+.PP
+https://ashersprograms.com/?program=atoggle
