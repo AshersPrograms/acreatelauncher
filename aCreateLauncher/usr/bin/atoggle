@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Toggle applications and place their windows on X11.
 
-Based on atoggle by Asher Simcha and the antiX/MX Conky toggle.
+Based on atoggle by Gregory Wienands and the antiX/MX Conky toggle.
 SPDX-License-Identifier: GPL-2.0-only
 """
 
@@ -958,7 +958,7 @@ def main(argv):
             "-e": EXAMPLES,
             "-v": f"atoggle {VERSION}",
             "-l": "GNU General Public License, version 2. https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
-            "-o": "Asher Simcha, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix",
+            "-o": "Gregory Wienands, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix",
         }
         for flag, message in info.items():
             if flag in options.information:

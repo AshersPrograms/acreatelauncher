@@ -1,10 +1,29 @@
 #!/usr/bin/python3
 """Toggle applications and place their windows on X11.
 
-Based on atoggle by Asher Simcha and the antiX/MX Conky toggle.
+Based on atoggle by Gregory Wienands and the antiX/MX Conky toggle.
 SPDX-License-Identifier: GPL-2.0-only
 """
+#!/usr/bin/python3
 
+# atoggle
+# TNE - The Next Evolution in Desktop Application Interaction
+#
+# Copyright (C) 2026 Gregory Wienands
+# Ashers Programs
+# https://ashersprograms.com/
+#
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# This program is free software. You can redistribute it
+# and/or modify it under the terms of the GNU General
+# Public License version 2 as published by the Free
+# Software Foundation.
+#
+# This program is distributed in the hope that it will
+# be useful, but WITHOUT ANY WARRANTY.
+#
+# See the LICENSE file for details.
 import ctypes as C
 import fcntl
 import getopt
@@ -958,7 +977,7 @@ def main(argv):
             "-e": EXAMPLES,
             "-v": f"atoggle {VERSION}",
             "-l": "GNU General Public License, version 2. https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
-            "-o": "Asher Simcha, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix",
+            "-o": "Gregory Wienands, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix",
         }
         for flag, message in info.items():
             if flag in options.information:

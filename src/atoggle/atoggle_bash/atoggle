@@ -1,7 +1,7 @@
 #!/bin/bash
 # #!/bin/bash -x ### Execute a specific script while printing each command before executing it
 # Title: Ashers Toggle Plus
-# Author: Asher Simcha
+# Author: Gregory Wienands
 # Additional Authors: Kerry for antiX
 # Additional Authors: anticapitalista for antiX
 # Additional Authors: secipolla for antiX
@@ -25,7 +25,7 @@
 # Additional_Notes: Updates Version to 25.01 
 # Additional_Notes: Version 25.02 upgrades the kill section to now kill yad programs using -s "yad" and -S "Title Bar Name"
 # Additional_Notes: Version 25.03 Updates all packaging needs and concentrations on production release.
-# Additional_Notes: Version 25.10 October 2025 by Asher Simcha
+# Additional_Notes: Version 25.10 October 2025 by Gregory Wienands
 # Additional_Notes: Version 25.10 Updating and correcting DEBUGGING output
 # Additional_Notes: Version 25.10 Corrected code that would hang the program and ALWAYSONTOP, and etc would not work now that works add and additional &
 # Additional_Notes: Version 25.10 Updated the Examples with more examples and updated the help 
@@ -118,7 +118,7 @@ VERSION="26.11"
 # Adjusted by fehlix, December 2022 
 ################################################################################
 # Latest change: Wed 10-25-2023
-# Authors:      modified for ashersprograms.com by Asher Simcha
+# Authors:      modified for ashersprograms.com by Gregory Wienands
 # Latest change: Tues 10-31-2023
 # Latest change: Wed 11-01-2023
 # Latest change: Mon 11-13-2023
@@ -256,7 +256,7 @@ function GetWindowID(){
     ProgramOnTop="$1"
     # Use wmctrl to list windows, grep to find your window, and cut to extract the window ID
 #     WindowId=$($Program_Wmctrl -l | $Program_Grep "$ProgramOnTop" | $Program_Awk '{print $1}') # this will pass so I turned the programs into variables
-    # 10-22-2025 Asher Simcha changed grep to insenstive search examples is the same as Examples
+    # 10-22-2025 Gregory Wienands changed grep to insenstive search examples is the same as Examples
     WindowId=$($Program_Wmctrl -l | $Program_Grep -i "$ProgramOnTop" | awk '{print $1}') # this will pass so I turned the programs into variables
     if [ -z "$WindowId" ]; then # nothing was found
         [ "$DEBUG" -eq 1 ] && printf "Window is NOT found check again %s\n" "$LINENO"
@@ -565,7 +565,7 @@ function Original_Authors(){
     %s
     
     A list of authors:
-    Asher Simcha from %s
+    Gregory Wienands from %s
     Kerry from antiX
     anticapitalista from antiX
     secipolla from antiX
@@ -780,7 +780,7 @@ function main(){
 #                     This needed Additional adjusting the program would get stuck here using Elnisig so an additional & was added at the end
 #                     to release this program so it could continue with ALWAYSONTOP or Bellow, Full Screen, and Hidden functions
 #                     may be this was a hidden error that held the program open till it was closed 
-#                     Changed line by Asher Simcha 10-16-2025
+#                     Changed line by Gregory Wienands 10-16-2025
 #                     # Shellcheck error SC2091: Remove surrounding $() to avoid executing output.
 #                     # Yes this is my intention to execute this line
                     ${PROGRAM} "${Arguments}" 2>/dev/null &
@@ -858,7 +858,7 @@ function main(){
                 [ "$DEBUG" -eq 1 ] && printf "Special_Name: %s line: %i\n" "$Special_Name" "$LINENO"
                 [ "$DEBUG" -eq 1 ] && printf "Special_Name2: %s line: %i\n" "$Special_Name2" "$LINENO"
                 # filterThis=$(ps -aux | grep "$Special_Name2" | grep "$Special_Name" | grep -v grep | awk '{print $2}')
-                # 10-22-2025 Asher Simcha updated line so grep is case insenstive
+                # 10-22-2025 Gregory Wienands updated line so grep is case insenstive
                 filterThis=$($Program_Ps -aux | $Program_Grep -i "$Special_Name2" | $Program_Grep -i "$Special_Name" | $Program_Grep -v grep | awk '{print $2}')
                 [ "$DEBUG" -eq 1 ] && printf "1 catch this filter this:\n %s \nline: %i\n" "$filterThis" "$LINENO"
 #                 IFS=$'\n' read -r -d '' -a array <<< "$(echo -e "$filterThis")"
