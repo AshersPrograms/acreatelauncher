@@ -1,5 +1,25 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Based on atoggle by Asher Simcha and the antiX/MX Conky toggle.
+// Based on atoggle by Gregory Wienands and the antiX/MX Conky toggle.
+/*
+ * atoggle
+ * TNE - The Next Evolution in Desktop Application Interaction
+ *
+ * Copyright (C) 2026 Gregory Wienands
+ * Ashers Programs
+ * https://ashersprograms.com/
+ *
+ * SPDX-License-Identifier: GPL-2.0-only
+ *
+ * This program is free software. You can redistribute it
+ * and/or modify it under the terms of the GNU General
+ * Public License version 2 as published by the Free
+ * Software Foundation.
+ *
+ * This program is distributed in the hope that it will
+ * be useful, but WITHOUT ANY WARRANTY.
+ *
+ * See the LICENSE file for details.
+ */
 #include "atoggle.h"
 
 #include <QCoreApplication>
@@ -301,7 +321,7 @@ int main(int argc, char **argv)
         for (const auto &entry : {std::pair{"-h", help}, std::pair{"-e", examples},
                                   std::pair{"-v", "atoggle " ATOGGLE_VERSION "\n"},
                                   std::pair{"-l", "GNU General Public License, version 2. https://www.gnu.org/licenses/old-licenses/gpl-2.0.html\n"},
-                                  std::pair{"-o", "Asher Simcha, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix\n"}}) {
+                                  std::pair{"-o", "Gregory Wienands, Kerry, anticapitalista, secipolla, dolphin oracle, and fehlix\n"}}) {
             if (options.information.contains(QString::fromLatin1(entry.first))) {
                 output << entry.second;
                 return 0;
