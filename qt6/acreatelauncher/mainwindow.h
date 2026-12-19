@@ -3,6 +3,7 @@
 
 #include "launcherfile.h"
 #include "launcherinvocation.h"
+#include "desktopentry.h"
 
 #include <QMainWindow>
 
@@ -23,7 +24,8 @@ public:
 
 private:
     QString destinationPath(const QString &name) const;
-    void configureToggleOptions(DesktopEntry &entry) const;
+    bool configureToggleOptions(DesktopEntry &entry) const;
+    void loadToggleOptions();
     void setupApplicationCompletion();
     void findCommand();
     void findWorkingDirectory();
@@ -36,6 +38,10 @@ private:
     LauncherFile document;
     LauncherType type;
     bool commandUsesDesktopSyntax;
+    std::optional<ToggleCommand> loadedToggle;
+    QString loadedToggleCommandText;
+    QStringList loadedToggleOptions;
+    QStringList loadedAdditionalOptions;
     QString savedFile;
 };
 

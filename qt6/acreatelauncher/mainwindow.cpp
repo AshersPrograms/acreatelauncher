@@ -127,6 +127,7 @@ MainWindow::MainWindow(const LauncherInvocation &request, const LauncherFile &lo
         ui->groupBox_Run_Time_Options->hide();
         ui->groupBox_Toggle_Options->hide();
         ui->groupBox_Start_Options->hide();
+        ui->additionalToggleOptions->hide();
     }
 
     connect(ui->pushButton_Find_Command, &QPushButton::clicked, this, &MainWindow::findCommand);
@@ -141,7 +142,8 @@ MainWindow::MainWindow(const LauncherInvocation &request, const LauncherFile &lo
     connect(ui->pushButton_Quit, &QPushButton::clicked, this, &QWidget::close);
     connect(ui->pushButton_Create, &QPushButton::clicked, this, &MainWindow::createLauncher);
 
-    const QList<QCheckBox *> modes{ui->checkBox_toggle, ui->checkBox_One_Instance, ui->checkBox_Turn_Off};
+    const QList<QCheckBox *> modes{ui->checkBox_toggle, ui->checkBox_One_Instance, ui->checkBox_Turn_Off,
+                                   ui->checkBox_Always_Launch};
     for (auto *selected : modes) {
         connect(selected, &QCheckBox::clicked, this, [modes, selected](bool checked) {
             if (checked) {
@@ -173,6 +175,9 @@ MainWindow::MainWindow(const LauncherInvocation &request, const LauncherFile &lo
         }
         ui->groupBox_Start_Options->setEnabled(!checked);
     });
+
+    if (application)
+        loadToggleOptions();
 }
 
 MainWindow::~MainWindow() = default;
@@ -291,7 +296,52 @@ QString MainWindow::destinationPath(const QString &name) const
     return path;
 }
 
-void MainWindow::configureToggleOptions(DesktopEntry &entry) const
+void MainWindow::loadToggleOptions()
+{
+    const QString command = unescapeDesktopValue(ui->lineEdit_Command->text());
+    const QString workingDirectory = ui->lineEdit_Working_Directory->text();
+    QStringList arguments;
+    if (!parseCommand(command, arguments))
+        return;
+
+    loadedToggle = parseToggleCommand(arguments, workingDirectory);
+    if (!loadedToggle)
+        return;
+
+    const ToggleCommand &displayed = *loadedToggle;
+    ui->checkBox_toggle->setChecked(displayed.mode.isEmpty() && !displayed.informational);
+    ui->checkBox_One_Instance->setChecked(displayed.mode == QStringLiteral("-n"));
+    ui->checkBox_Turn_Off->setChecked(displayed.mode == QStringLiteral("-k"));
+    ui->checkBox_Always_Launch->setChecked(displayed.mode == QStringLiteral("-N"));
+    ui->checkBox_OnTop->setChecked(displayed.placementOptions.contains(QStringLiteral("-O")));
+    ui->checkBox_BelowOthers->setChecked(displayed.placementOptions.contains(QStringLiteral("-B")));
+    ui->checkBox_Minimized->setChecked(displayed.placementOptions.contains(QStringLiteral("-H")));
+    ui->checkBox_fullscreen->setChecked(displayed.placementOptions.contains(QStringLiteral("-F")));
+    ui->checkBox_sticky->setChecked(displayed.placementOptions.contains(QStringLiteral("-Y")));
+
+    QStringList target;
+    for (QString argument : displayed.command) {
+        argument.replace(QStringLiteral("%%"), QStringLiteral("%"));
+        target.append(quoteCommandArgument(argument));
+    }
+    loadedToggleCommandText = target.join(u' ');
+    ui->lineEdit_Command->setText(loadedToggleCommandText);
+    commandUsesDesktopSyntax = false;
+
+    QStringList additional;
+    for (QString argument : displayed.additionalOptions) {
+        argument.replace(QStringLiteral("%%"), QStringLiteral("%"));
+        additional.append(quoteCommandArgument(argument));
+    }
+    ui->lineEdit_Additional_Toggle_Options->setText(additional.join(u' '));
+
+    DesktopEntry entry;
+    configureToggleOptions(entry);
+    loadedToggleOptions = entry.toggleOptions;
+    loadedAdditionalOptions = entry.additionalToggleOptions;
+}
+
+bool MainWindow::configureToggleOptions(DesktopEntry &entry) const
 {
     if (ui->checkBox_OnTop->isChecked())
         entry.toggleOptions << QStringLiteral("-O");
@@ -304,14 +354,30 @@ void MainWindow::configureToggleOptions(DesktopEntry &entry) const
     if (ui->checkBox_sticky->isChecked())
         entry.toggleOptions << QStringLiteral("-Y");
 
+    bool informational = false;
+    const QString additional = ui->lineEdit_Additional_Toggle_Options->text().trimmed();
+    if (!additional.isEmpty()) {
+        QStringList arguments;
+        if (!parseCommand(QStringLiteral("atoggle ") + additional, arguments))
+            return false;
+        const auto parsed = parseToggleCommand(arguments, {});
+        if (!parsed || !parsed->targetOptions.isEmpty() || !parsed->mode.isEmpty() || !parsed->placementOptions.isEmpty()
+            || parsed->additionalOptions.isEmpty())
+            return false;
+        entry.additionalToggleOptions = parsed->additionalOptions;
+        informational = parsed->informational;
+    }
+
     const bool toggle = ui->checkBox_toggle->isChecked();
     if (ui->checkBox_One_Instance->isChecked())
         entry.toggleOptions.prepend(QStringLiteral("-n"));
     else if (ui->checkBox_Turn_Off->isChecked())
         entry.toggleOptions.prepend(QStringLiteral("-k"));
-    else if (!toggle && !entry.toggleOptions.isEmpty())
+    else if (ui->checkBox_Always_Launch->isChecked()
+             || (!toggle && !informational && (!entry.toggleOptions.isEmpty() || !entry.additionalToggleOptions.isEmpty())))
         entry.toggleOptions.prepend(QStringLiteral("-N"));
-    entry.useAtoggle = toggle || !entry.toggleOptions.isEmpty();
+    entry.useAtoggle = toggle || !entry.toggleOptions.isEmpty() || !entry.additionalToggleOptions.isEmpty();
+    return true;
 }
 
 void MainWindow::createLauncher()
@@ -364,9 +430,20 @@ void MainWindow::createLauncher()
             return;
         }
 
-        configureToggleOptions(entry);
+        if (!configureToggleOptions(entry)) {
+            invalidInput(ui->lineEdit_Additional_Toggle_Options,
+                         tr("Enter valid additional atoggle options. Use the command and checkboxes for the application, click behavior, and start options."));
+            return;
+        }
+        const bool sameTarget = loadedToggle && fields.command == loadedToggleCommandText && !commandUsesDesktopSyntax;
+        const bool sameAdditional = loadedToggle && entry.additionalToggleOptions == loadedAdditionalOptions;
+        const bool sameToggle = sameTarget && entry.useAtoggle && entry.toggleOptions == loadedToggleOptions && sameAdditional;
         const bool commandChanged = !editing || fields.command != original.command || !commandUsesDesktopSyntax || entry.useAtoggle;
-        if (commandChanged) {
+        if (editing && sameToggle && !invocation.command) {
+            // An unrelated edit should preserve the exact original Exec value.
+            fields.command = original.command;
+            entry = {};
+        } else if (commandChanged) {
             const QString command = commandUsesDesktopSyntax ? unescapeDesktopValue(fields.command) : fields.command;
             if (!parseCommand(command, entry.command) || fields.command.contains(u'\r') || fields.command.contains(u'\n')) {
                 invalidInput(ui->lineEdit_Command, tr("Enter an executable and finish any quoted or escaped arguments."));
@@ -376,10 +453,22 @@ void MainWindow::createLauncher()
                 entry.command = applicationCommandFromDesktopExec(command, fields.name, fields.icon, path,
                                                                   fields.workingDirectory);
             }
-            if (entry.useAtoggle && (entry.command.isEmpty() || !unwrapToggleCommand(entry.command, fields.workingDirectory))) {
+            if (entry.useAtoggle && loadedToggle)
+                entry.toggleExecutable = loadedToggle->executable;
+            if (entry.useAtoggle && sameAdditional) {
+                entry.additionalToggleOptions = loadedToggle->additionalOptions;
+                entry.additionalToggleOptionsUseDesktopSyntax = true;
+            }
+            if (entry.useAtoggle && sameTarget) {
+                entry.toggleTargetOptions = loadedToggle->targetOptions;
+            } else if (entry.useAtoggle && (entry.command.isEmpty() || !unwrapToggleCommand(entry.command, fields.workingDirectory))) {
                 invalidInput(ui->lineEdit_Command,
                              tr("Enter the application command on its own when using toggle or start options."));
                 return;
+            }
+            if (!entry.useAtoggle && sameTarget) {
+                entry.command = loadedToggle->command;
+                entry.commandUsesDesktopSyntax = true;
             }
             if (!entry.useAtoggle && entry.command.first().contains(u'=')) {
                 invalidInput(ui->lineEdit_Command, tr("The executable name or path must not contain an equals sign."));

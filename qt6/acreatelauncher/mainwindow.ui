@@ -188,6 +188,13 @@
           </widget>
          </item>
          <item>
+          <widget class="QCheckBox" name="checkBox_Always_Launch">
+           <property name="text">
+            <string>Always Launch (atoggle)</string>
+           </property>
+          </widget>
+         </item>
+         <item>
           <spacer name="modesSpacer">
            <property name="orientation">
             <enum>Qt::Orientation::Vertical</enum>
@@ -221,6 +228,9 @@
            <property name="text">
             <string>Below Other Windows</string>
            </property>
+           <property name="toolTip">
+            <string>On Top takes precedence if both options are present in an existing command.</string>
+           </property>
           </widget>
          </item>
          <item>
@@ -248,6 +258,28 @@
        </widget>
       </item>
      </layout>
+    </item>
+    <item>
+     <widget class="QWidget" name="additionalToggleOptions" native="true">
+      <layout class="QHBoxLayout" name="additionalToggleOptionsLayout">
+       <property name="leftMargin"><number>0</number></property>
+       <property name="topMargin"><number>0</number></property>
+       <property name="rightMargin"><number>0</number></property>
+       <property name="bottomMargin"><number>0</number></property>
+       <item>
+        <widget class="QLabel" name="label_Additional_Toggle_Options">
+         <property name="text"><string>Other atoggle options</string></property>
+         <property name="buddy"><cstring>lineEdit_Additional_Toggle_Options</cstring></property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLineEdit" name="lineEdit_Additional_Toggle_Options">
+         <property name="placeholderText"><string>-s "Window title" -d</string></property>
+         <property name="toolTip"><string>Additional atoggle options such as window title (-s), placement title (-S), or diagnostics (-d).</string></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
     </item>
     <item>
      <layout class="QHBoxLayout" name="buttonsLayout">

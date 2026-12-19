@@ -9,8 +9,7 @@ set(CMAKE_AUTOUIC ON)
 
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
-qt_add_executable(acreatelauncher_qt6
-    main.cpp
+set(launcher_editor_sources
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
@@ -25,6 +24,7 @@ qt_add_executable(acreatelauncher_qt6
     launcherinvocation.cpp
     launcherinvocation.h
 )
+qt_add_executable(acreatelauncher_qt6 main.cpp ${launcher_editor_sources})
 target_compile_features(acreatelauncher_qt6 PRIVATE cxx_std_17)
 target_compile_definitions(acreatelauncher_qt6 PRIVATE ACREATE_LAUNCHER_VERSION="${PROJECT_VERSION}")
 target_link_libraries(acreatelauncher_qt6 PRIVATE Qt6::Widgets)
@@ -65,6 +65,13 @@ if(BUILD_TESTING)
     target_compile_features(launcher_file_test PRIVATE cxx_std_17)
     target_link_libraries(launcher_file_test PRIVATE Qt6::Core)
     add_test(NAME launcher_file COMMAND launcher_file_test)
+
+    add_executable(launcher_dialog_test tests/launcher_dialog_test.cpp ${launcher_editor_sources})
+    target_include_directories(launcher_dialog_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_features(launcher_dialog_test PRIVATE cxx_std_17)
+    target_link_libraries(launcher_dialog_test PRIVATE Qt6::Widgets)
+    add_test(NAME launcher_dialog COMMAND launcher_dialog_test)
+    set_tests_properties(launcher_dialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
 endif()
 
 set(CPACK_PACKAGE_VENDOR "Ashers Programs")
