@@ -13,7 +13,7 @@ Run your Python implementation
 Bash
 ￼
 ￼
-ATOGGLE_TEST_BINARY="$PWD/aCreateLauncher/usr/bin/atoggle" \
+ATOGGLE_TEST_BINARY="$PWD/atoggle/python/atoggle" \
 python3 tests/test_atoggle.py
 Run your Qt6 implementation
 Bash

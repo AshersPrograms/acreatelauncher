@@ -29,7 +29,7 @@ target_compile_features(acreatelauncher_qt6 PRIVATE cxx_std_17)
 target_compile_definitions(acreatelauncher_qt6 PRIVATE ACREATE_LAUNCHER_VERSION="${PROJECT_VERSION}")
 target_link_libraries(acreatelauncher_qt6 PRIVATE Qt6::Widgets)
 
-get_filename_component(launcher_images "${CMAKE_CURRENT_SOURCE_DIR}/../../../../Artwork/img" ABSOLUTE)
+get_filename_component(launcher_images "${CMAKE_CURRENT_SOURCE_DIR}/../../common/Artwork/img" ABSOLUTE)
 qt_add_resources(acreatelauncher_qt6 launcher_images
     PREFIX "/icons"
     BASE "${launcher_images}"

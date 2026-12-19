@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 
-PYTHON_ATOGGLE = Path(__file__).resolve().parents[1] / "aCreateLauncher/usr/bin/atoggle"
+PYTHON_ATOGGLE = Path(__file__).resolve().parents[1] / "atoggle/python/atoggle"
 ATOGGLE = Path(os.environ.get("ATOGGLE_TEST_BINARY", PYTHON_ATOGGLE)).resolve()
 
 APPLICATION = """#!/usr/bin/env python3

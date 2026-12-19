@@ -50,7 +50,7 @@ def locate():
         return Path(override).expanduser().resolve()
 
     for p in (
-        HERE.parent / "aCreateLauncher/usr/bin/atoggle",
+        HERE.parent / "atoggle/python/atoggle",
         HERE / "atoggle",
         HERE.parent / "build/atoggle",
         HERE / "build/atoggle",

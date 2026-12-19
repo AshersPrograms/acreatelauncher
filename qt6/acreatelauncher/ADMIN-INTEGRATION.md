@@ -7,7 +7,7 @@ The standalone application is `acreatelauncher_qt6`. Its menu entry is **A Creat
 The build needs CMake, a C++17 compiler, and Qt 6 Widgets development files, available as `cmake`, `g++`, and `qt6-base-dev` on Debian. The DEB build also uses `dpkg-dev` to calculate runtime dependencies. From the repository root, build and inspect the staged install as an ordinary user.
 
 ```sh
-project=src/acreatelauncher/acreatelauncherQT6/acreatelauncher
+project=qt6/acreatelauncher
 work=$(mktemp -d)
 cmake -S "$project" -B "$work/build" -DCMAKE_BUILD_TYPE=Release \
     -DBUILD_TESTING=ON -DCMAKE_INSTALL_PREFIX=/usr
