@@ -55,6 +55,11 @@ QString findYad(const Target &target)
         ? QString() : QFileInfo(QStandardPaths::findExecutable("yad")).canonicalFilePath();
 }
 
+bool tracksLaunchSession(const Target &target)
+{
+    return !target.conky && target.flatpakApp.isEmpty() && target.synergyBackends().isEmpty();
+}
+
 QList<Group> findRunning(const Target &target, State &state)
 {
     const auto snapshot = processes();
@@ -67,6 +72,7 @@ QList<Group> findRunning(const Target &target, State &state)
 
     const auto backends = target.synergyBackends();
     const bool flatpak = !target.flatpakApp.isEmpty();
+    const bool tracksSession = tracksLaunchSession(target);
     const auto sandboxRoots = flatpak ? flatpakPids(target) : QSet<pid_t>();
     QMap<pid_t, QString> executables;
     QMap<pid_t, Group> groups;
@@ -74,7 +80,8 @@ QList<Group> findRunning(const Target &target, State &state)
     for (const Process &process : snapshot) {
         const QString executable = executableOf(process);
         executables.insert(process.pid, executable);
-        if (matchesTarget(process, target, executable)
+        // A launch token and session identify workers after a wrapper hands off.
+        if ((tracksSession && sessionGroups.contains(process.pid)) || matchesTarget(process, target, executable)
             || backends.contains(withoutDeletedSuffix(executable)) || sandboxRoots.contains(process.pid)) {
             roots.insert(process.pid);
             Group &group = groups[sessionGroups.value(process.pid, process.pid)];
@@ -411,9 +418,10 @@ Processes launchOwners(pid_t session, const QMap<pid_t, Processes> &sessions, co
                        const Target &target, const QString &yad, const QSet<pid_t> &previousFlatpak)
 {
     Processes owners;
+    const bool tracksSession = tracksLaunchSession(target);
     for (const Process &process : sessions.value(session)) {
         const QString executable = executableOf(process);
-        if ((!yad.isEmpty() && executable == yad) || matchesTarget(process, target, executable))
+        if (tracksSession || (!yad.isEmpty() && executable == yad) || matchesTarget(process, target, executable))
             owners.insert(process.pid, process);
     }
     if (!target.flatpakApp.isEmpty()) {
