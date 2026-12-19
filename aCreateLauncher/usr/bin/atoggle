@@ -181,7 +181,13 @@ class Target:
 
     @property
     def key(self):
-        return (self.executable or self.argv[0], *self.argv[1:])
+        # Snap application aliases select different apps despite sharing one executable.
+        executable = self.argv[0] if self.snap_alias else self.executable or self.argv[0]
+        return (executable, *self.argv[1:])
+
+    @property
+    def snap_alias(self):
+        return Path(self.executable).name == "snap" and Path(self.argv[0]).name != "snap"
 
     @property
     def synergy_backends(self):
@@ -193,6 +199,10 @@ class Target:
             for directory in directories
             for name in ("synergys", "synergyc")
         )
+
+    @property
+    def tracks_launch_session(self):
+        return not self.default and not self.flatpak_app and not self.synergy_backends
 
 
 def flatpak_application(args):
@@ -309,12 +319,18 @@ def matches_target(process, target, executable):
         return False  # Match the application instance through Flatpak instead.
     desired_args = target.argv[1:]
     if executable == target.executable:
-        return not desired_args or arguments_of(process)[1:] == desired_args
+        argv = arguments_of(process)
+        if Path(target.executable).name == "snap" and (
+                not argv or Path(argv[0]).name != Path(target.argv[0]).name):
+            return False
+        return not desired_args or argv[1:] == desired_args
     argv = arguments_of(process)
     index = script_index(executable, argv)
     if index is None:
         return False
     script = argv[index]
+    if Path(target.executable).name == "snap" and Path(script).name != Path(target.argv[0]).name:
+        return False
     if not os.path.isabs(script):
         script = str(PROC / str(process.pid) / "cwd" / script)
     script = os.path.realpath(script)
@@ -459,6 +475,10 @@ def matching_groups(target, snapshot, sessions, sandbox_roots=None):
     session_groups = {
         process.pid: session for session, members in sessions.items() for process in members
     }
+    # A wrapper may exec another program or leave a worker running in its session.
+    # State.groups has already verified the launch token and argument variant.
+    if target.tracks_launch_session:
+        roots.update(session_groups)
     groups = {}
     for pid in roots:
         process = snapshot[pid]
@@ -800,6 +820,7 @@ def start(target, options, state, debug, list_windows):
             os.close(stderr)
     yad = shutil.which("yad") if not target.default and not target.flatpak_app else None
     yad = os.path.realpath(yad) if yad else None
+    tracks_session = target.tracks_launch_session
     deadline = time.monotonic() + (WINDOW_TIMEOUT if options.placement else 0.20)
     window_count = 0
     try:
@@ -821,7 +842,7 @@ def start(target, options, state, debug, list_windows):
                 owners = {}
                 for process in members:
                     executable = executable_of(process)
-                    if executable == yad or matches_target(process, target, executable):
+                    if tracks_session or executable == yad or matches_target(process, target, executable):
                         owners[process.pid] = process
                 if target.flatpak_app:
                     roots = flatpak_pids(target) - before_flatpak

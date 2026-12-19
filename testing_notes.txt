@@ -1,0 +1,40 @@
+Run the tests
+Bash
+￼
+￼
+python3 tests/test_atoggle.py
+Force testing against /usr/bin/atoggle
+Bash
+￼
+￼
+ATOGGLE_TEST_BINARY=/usr/bin/atoggle \
+python3 tests/test_atoggle.py
+Run your Python implementation
+Bash
+￼
+￼
+ATOGGLE_TEST_BINARY="$PWD/aCreateLauncher/usr/bin/atoggle" \
+python3 tests/test_atoggle.py
+Run your Qt6 implementation
+Bash
+￼
+￼
+ATOGGLE_TEST_BINARY="$PWD/build/atoggle" \
+python3 tests/test_atoggle.py
+Save all human-readable results
+Bash
+￼
+￼
+python3 tests/test_atoggle.py 2>&1 | tee atoggle-test-results.txt
+Enable real Snap and Flatpak client failure tests
+Bash
+￼
+￼
+ATOGGLE_PACKAGE_TESTS=1 \
+python3 tests/test_atoggle.py 2>&1 | tee atoggle-package-tests.txt
+Run only the tests that exposed launcher problems
+Bash
+￼
+￼
+python3 tests/test_atoggle.py -k handoff
+The suite contains 160 registered tests, including optional integration tests. I've reformatted the saved suite for readability here. The real X11 tests require a private X server and remain disabled during ordinary execution.

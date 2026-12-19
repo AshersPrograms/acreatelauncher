@@ -225,13 +225,21 @@ bool matchesTarget(const Process &process, const Target &target, const QString &
     if (executable.isEmpty() || !target.flatpakApp.isEmpty())
         return false;
     const auto desired = target.arguments.mid(1);
-    if (executable == target.executable)
-        return desired.isEmpty() || argumentsOf(process).mid(1) == desired;
+    const bool snap = QFileInfo(target.executable).fileName() == QStringLiteral("snap");
+    const QString name = QFileInfo(target.arguments.first()).fileName();
+    if (executable == target.executable) {
+        const auto arguments = argumentsOf(process);
+        if (snap && QFileInfo(arguments.value(0)).fileName() != name)
+            return false;
+        return desired.isEmpty() || arguments.mid(1) == desired;
+    }
     const QStringList arguments = argumentsOf(process);
     const qsizetype index = scriptIndex(executable, arguments);
     if (index < 0 || arguments[index].isEmpty())
         return false;
     QString script = arguments[index];
+    if (snap && QFileInfo(script).fileName() != name)
+        return false;
     if (!QDir::isAbsolutePath(script))
         script = procPath(process.pid) + QStringLiteral("/cwd/") + script;
     script = canonicalPath(script);
@@ -345,7 +353,10 @@ State::State(const Target &target)
     const QString home = qEnvironmentVariable("XDG_STATE_HOME");
     m_directory = QDir(home.isEmpty() ? QDir::homePath() + QStringLiteral("/.local/state") : home)
                       .filePath(QStringLiteral("atoggle"));
-    const QString key = target.executable.isEmpty() ? target.arguments.first() : target.executable;
+    // Different Snap aliases share an executable but select different apps.
+    const bool snapAlias = QFileInfo(target.executable).fileName() == QStringLiteral("snap")
+        && QFileInfo(target.arguments.first()).fileName() != QStringLiteral("snap");
+    const QString key = target.executable.isEmpty() || snapAlias ? target.arguments.first() : target.executable;
     const QString base = QDir(m_directory).filePath(digest(stateString(key)));
     m_recordPath = base + QStringLiteral(".json");
     m_lockPath = base + QStringLiteral(".lock");
