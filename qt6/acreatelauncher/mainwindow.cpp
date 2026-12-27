@@ -1,4 +1,11 @@
+// Filename: mainwindow.cpp
+// Additional Authors: OpenAI Codex (GPT-6)
+// Additional Credits: OpenAI Codex (GPT-6) - protected launcher save dialog
+// Last_Modified: 2026-12-26
 #include "mainwindow.h"
+#include <QCheckBox>
+#include <QSettings>
+#include <QPushButton>
 
 #include "applicationcatalog.h"
 #include "desktopentry.h"
@@ -524,7 +531,76 @@ void MainWindow::createLauncher()
     const bool executable = type != LauncherType::Directory;
     const bool trust = executable && (!editing || isTrustedLauncher(uri, originalContents));
     QString error;
-    if (!saveLauncherFile(path, contents, executable && !editing, error,
+    if (editing && existing.isFile() && !existing.isWritable()) {
+        QProcess groups;
+        groups.start("/usr/bin/id", {"-Gn"});
+        const bool administrator = groups.waitForFinished()
+            && groups.readAllStandardOutput().trimmed().split(' ').contains("sudo");
+        if (!administrator) {
+            QMessageBox::information(this, tr("Permission required"),
+                tr("You do not have permission to change system-wide desktop icons. "
+                   "Add the launcher to your Desktop or panel and edit the copy there."));
+            return;
+        }
+
+        QSettings settings;
+        const QString preference = QStringLiteral("SkipSystemLauncherWarning");
+        if (!settings.value(preference, false).toBool()) {
+            QMessageBox warning(QMessageBox::Warning, tr("Change system-wide desktop icon"),
+                tr("You are about to change how this desktop icon looks or behaves for everyone on this system. "
+                   "An application update may replace your changes."),
+                QMessageBox::Cancel, this);
+            auto *skip = new QCheckBox(tr("Don't show again"), &warning);
+            warning.setCheckBox(skip);
+            auto *proceed = warning.addButton(tr("Continue"), QMessageBox::AcceptRole);
+            warning.setDefaultButton(QMessageBox::Cancel);
+            warning.exec();
+            if (warning.clickedButton() != proceed)
+                return;
+            settings.setValue(preference, skip->isChecked());
+        }
+        QMessageBox::information(this, tr("Administrator authentication"),
+            tr("Please enter the system administrator’s password in the authentication dialog to change the desktop icon system-wide."));
+
+        // Keep the GUI unprivileged. Verify the original bytes before atomic replacement.
+        QProcess writer;
+        writer.start("/usr/bin/pkexec", {"/usr/bin/python3", "-I", "-S", "-c", R"PY(
+import hashlib, os, stat, sys, tempfile
+path, digest = sys.argv[1:]
+if not path.endswith('.desktop') or not path.startswith(('/usr/share/applications/', '/usr/local/share/applications/', '/var/lib/flatpak/app/')) or os.path.realpath(path) != path:
+    sys.exit('Unsupported system launcher path')
+info = os.lstat(path)
+if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o6022:
+    sys.exit('Unexpected launcher ownership or permissions')
+data = sys.stdin.buffer.read()
+with tempfile.NamedTemporaryFile(dir=os.path.dirname(path), delete=False) as output:
+    try:
+        output.write(data)
+        output.flush()
+        os.fchown(output.fileno(), 0, info.st_gid)
+        os.fchmod(output.fileno(), stat.S_IMODE(info.st_mode))
+        with open(path, 'rb') as original:
+            if hashlib.sha256(original.read()).hexdigest() != digest:
+                sys.exit('Launcher changed. Reopen it before saving.')
+        os.replace(output.name, path)
+    finally:
+        if os.path.exists(output.name):
+            os.unlink(output.name)
+)PY", existing.absoluteFilePath(), QString::fromLatin1(QCryptographicHash::hash(originalContents, QCryptographicHash::Sha256).toHex())});
+        if (!writer.waitForStarted()) {
+            QMessageBox::warning(this, tr("Could not start authentication"), writer.errorString());
+            return;
+        }
+        writer.write(contents);
+        writer.closeWriteChannel();
+        if (!writer.waitForFinished(-1) || writer.exitStatus() != QProcess::NormalExit || writer.exitCode()) {
+            if (writer.exitCode() != 126)
+                showMessage(this, QMessageBox::Warning, tr("Could not save launcher"),
+                            tr("Administrator access failed. You can edit a copy on your Desktop or panel.\n%1")
+                                .arg(QString::fromUtf8(writer.readAllStandardError())));
+            return;
+        }
+    } else if (!saveLauncherFile(path, contents, executable && !editing, error,
                           editing ? &originalContents : nullptr, replaceExisting)) {
         showMessage(this, QMessageBox::Warning, tr("Could not save launcher"),
                     tr("Could not save %1.\n%2").arg(path, error));
